@@ -14,5 +14,5 @@
 - 공급자 정보(사업자번호, 연락처 및 입금계좌 표기)는 웹사이트의 청구서 UI에 포함됩니다.
 - **고객 명단, 검침 엑셀, 문자 원문, 거래 및 수금 내역, 관리자 이메일·비밀번호, 서비스 비밀 키를 이 공개 저장소에 올리지 마세요.**
 - 코드에 있는 Supabase **publishable key**는 공개용이며, 입금·백업 테이블은 별도의 사용자 인증 및 RLS로 보호합니다.
-- 비밀번호 복구 페이지 reset.html은 만든 상태지만, Supabase Authentication → URL Configuration에서 Site URL과 Redirect URLs를 실제 Pages URL로 변경해야 정상 동작합니다.
+- 비밀번호 복구 페이지 reset.html은 준비되어 있고, 웹앱은 recovery 토큰을 reset.html로 전달합니다. Supabase Authentication → URL Configuration에서 Site URL을 Pages 기본 URL로 변경하고 Redirect URLs에 reset.html을 추가해야 정상 동작합니다.
 - 실제 클라우드 로그인과 자동 입금 동기화는 아직 실기기 검증 전입니다. 은행 입금 문자만으로 자동 수금을 확정하지 않습니다.
