@@ -1,5 +1,5 @@
-const CACHE='ajin-app-v44';
-const SHELL=['./index.html','./sync.js','./auth-session.js','./payer-match.js','./manifest.webmanifest','./icon.svg'];
+const CACHE='ajin-app-v45';
+const SHELL=['./index.html','./sync.js','./auth-session.js','./payer-match.js','./payment-meta.js','./manifest.webmanifest','./icon.svg'];
 self.addEventListener('install',event=>{
   event.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()));
 });
