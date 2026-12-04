@@ -4,6 +4,11 @@
 const el=id=>document.getElementById(id);
 const money=n=>Number(n).toLocaleString("ko-KR")+"원";
 let lastSignature="";
+function pendingExcelReceipts(){
+ const bridge=root.AjinExcelReceiptBridge;
+ if(!bridge||!root.AjinExcelReceipts)return null;
+ try{return root.AjinExcelReceipts.analyze(bridge.read())}catch(_){return null}
+}
 function context(){
   const c=root.AjinCarryoverContext?.();
   if(!c)throw Error("이월 화면에서 검침·수금 장부를 읽을 수 없습니다.");
@@ -14,16 +19,20 @@ function context(){
   });
 }
 function render(){
-  const box=el("carry-status"),list=el("carry-list"),button=el("carry-export");
+  const box=el("carry-status"),list=el("carry-list"),button=el("carry-export"),reviewButton=el("carry-review-payments");
   if(!box||!list||!button)return;
+  if(reviewButton)reviewButton.hidden=true;
   list.replaceChildren();
   button.disabled=true;
   try{
     const plan=context();
     lastSignature=JSON.stringify([plan.sourceMonth,plan.received,plan.items.length]);
+    const pending=pendingExcelReceipts();
     box.textContent=plan.sourceMonth+" 검침 "+plan.items.length+"건 → "+plan.targetMonth+" 초안\n"+
       "전월 청구분 입금 합계 "+money(plan.received)+" / 이월할 미수금 "+money(plan.receivables)+
-      "\n입금 등록·취소·장부 동기화 후 이 계산은 자동 갱신됩니다.";
+      "\n입금 등록·취소·장부 동기화 후 이 계산은 자동 갱신됩니다."+
+      (pending?.candidates?.length?"\n※ 엑셀에 수금 "+pending.candidates.length+"건, "+money(pending.proposedTotal)+"이 아직 장부에 반영되지 않았습니다. 아래 확인 버튼으로 반영하면 이월액이 재계산됩니다.":"")+
+      (pending?.warnings?.length?"\n※ 엑셀 수금 "+pending.warnings.length+"건은 날짜 누락·과거 입금 등으로 별도 확인이 필요합니다.":"");
     const table=document.createElement("table");table.className="receivables-table";
     const thead=document.createElement("thead"),header=document.createElement("tr");
     for(const name of ["거래처","전월 검침","11월 수금","이월 잔액","실제 입금 날짜·시간"]){
@@ -52,7 +61,10 @@ function render(){
       p.textContent="검토 필요 "+plan.warnings.length+"건 · "+plan.warnings.slice(0,4).join(" / ");
       list.append(p);
     }
-    button.disabled=false;
+    if(reviewButton&&pending?.candidates?.length)reviewButton.hidden=false;
+    button.disabled=Boolean(pending?.candidates?.length);
+    if(button.disabled)button.title="엑셀 미반영 수금을 먼저 확인하세요.";
+    else button.title="";
   }catch(e){
     lastSignature="";
     box.textContent="이월 준비: "+String(e.message||e);
@@ -61,6 +73,8 @@ function render(){
 async function exportNow(){
   try{
     const plan=context();
+    const pending=pendingExcelReceipts();
+    if(pending?.candidates?.length)throw Error("엑셀 미반영 수금 "+pending.candidates.length+"건이 있습니다. 먼저 '엑셀 미반영 수금 확인 후 장부에 적용'을 완료하세요.");
     const duplicates=plan.items.filter(i=>i.existing).length;
     if(duplicates&&!confirm("다음 달 청구서가 이미 등록된 거래처 "+duplicates+"건이 있습니다.\n기존 장부를 변경하지 않고 초안만 저장할까요?"))return;
     if(!confirm(plan.sourceMonth+" 검침에서 "+plan.targetMonth+" 초안을 생성할까요?\n"+
@@ -77,6 +91,10 @@ async function exportNow(){
   }catch(e){alert("이월 엑셀 생성 실패: "+String(e.message||e))}
 }
 el("carry-export")?.addEventListener("click",exportNow);
+el("carry-review-payments")?.addEventListener("click",()=>{
+ el("excel-receipts-panel")?.scrollIntoView({behavior:"smooth",block:"start"});
+ el("excel-receipts-apply")?.focus({preventScroll:true});
+});
 for(const id of ["unit","month","sheet"]){
   el(id)?.addEventListener("change",()=>{if(id==="sheet")Promise.resolve().then(render);else render()});
 }
