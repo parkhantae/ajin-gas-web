@@ -74,8 +74,7 @@ renderReceivables();
 (function(){
   const input=document.getElementById('smsimport');
   const out=document.getElementById('smsqueue');
-  const payerMap=db.payerMap||{};
-  db.payerMap=payerMap;
+  db.payerMap=db.payerMap||{};
   let records=[];
 
   // Parse quoted CSV correctly, including BOM, comma and newline in names.
@@ -244,7 +243,7 @@ renderReceivables();
       }
       search.addEventListener('input',()=>options(search.value.trim()));
       select.addEventListener('change',updatePreview);
-      const suggestion=window.AjinPayerMatch?.suggestRows(r.name,rows,payerMap);
+      const suggestion=window.AjinPayerMatch?.suggestRows(r.name,rows,db.payerMap);
       if(suggestion?.indices?.length){
         search.value=suggestion.name;options(suggestion.name);
         if(suggestion.indices.length===1){select.value=String(suggestion.indices[0]);updatePreview();}
@@ -267,7 +266,8 @@ renderReceivables();
         document.getElementById('record').click();
         const saved=db.payments.some(p=>p.signature===sig);
         if(saved){
-          payerMap[norm(r.name)]=row.B;
+          db.payerMap=db.payerMap||{};
+          db.payerMap[norm(r.name)]=row.B;
           persist();
           $('saveinfo').textContent=`입금 반영 완료: ${row.B} / ${money(r.amount)} / 남은 잔액 ${money(Number($('total').value)-paid(key()))}`;
           render();
