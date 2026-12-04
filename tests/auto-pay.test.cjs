@@ -36,6 +36,15 @@ const exactNameNoLink=base();delete exactNameNoLink.payerMap.김철수;
 assert.equal(plan([receipt(12)],exactNameNoLink).additions.length,0,'matching name alone not sufficient');
 const already=base();already.payments.push({...previous,id:'same',signature:win.AjinAutoPay.receiptSignature(receipt(11))});
 assert.equal(plan([receipt(11)],already).additions.length,0,'previously posted SMS must not repeat');
+const voidedBalance=base();
+voidedBalance.payments.push({...previous,id:'voided1',amount:85000,date:'12/03 12:00',signature:'12/03 12:00|*03|85000|김철수',voided:true});
+assert.equal(plan([receipt(19,85000)],voidedBalance).additions.length,1,
+  'Canceled prior payment must not reduce available balance');
+const novemberInvoice=base();
+novemberInvoice.bills={['2026-11|아진상회|3']:{name:'아진상회',month:'2026-11',total:100000}};
+novemberInvoice.payments[0].key='2026-11|아진상회|3';
+assert.equal(plan([receipt(20,30000)],novemberInvoice).additions[0]?.key,'2026-11|아진상회|3',
+  'A December bank receipt can pay a November invoice without changing bank date');
 const strange=base();
 assert.equal(plan([{...receipt(11),bank_date:'garbage'}],strange).additions.length,0,'invalid date must not post');
 console.log('Auto pay: unique invoice, opt-in safety boundaries, duplicate, overpay, name collision - PASS');
