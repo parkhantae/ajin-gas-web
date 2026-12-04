@@ -33,6 +33,7 @@
    const result=await applyRemote(bytes,record.file_name,record.sheet_name||'');
    if(!result)throw Error('클라우드 엑셀은 있으나 검침 시트를 열지 못했습니다. 로컬 파일은 보존했습니다.');
    writeSetting('hash',digest);
+   writeSetting('enabled','1');
    status('클라우드 엑셀 연동됨 · '+record.file_name+' · '+(record.sheet_name||'자동 시트')+' (휴대폰·컴퓨터 공유)');
    return true;
   }
@@ -45,7 +46,12 @@
     const {local,hash}=await localDigest();
     const action=codec.decision(hash,remote.sha256,known());
     if(action==='current'){
+      if(local.sheetName!==(remote.sheet_name||'')&&known()===hash){
+        status('다른 기기에서 변경한 검침 시트를 불러오는 중…');
+        await fetchRemote(true);return true;
+      }
       writeSetting('hash',hash);
+      writeSetting('enabled','1');
       status('클라우드 엑셀 연동 정상 · '+remote.file_name+' · 다른 기기에서도 자동으로 불러옵니다.');
       return true;
     }
@@ -108,9 +114,13 @@
   }
   async function enable(){
    if(!ready())return status('먼저 클라우드 로그인을 해주세요.'),false;
+   if(!await readLocal()){status('먼저 검침 엑셀 파일을 한 번 선택하세요.');return false}
    if(!ask('선택한 검침 엑셀을 계정 전용 비공개 클라우드에 저장해 휴대폰·컴퓨터에서 함께 사용하시겠습니까?\n원본 파일을 삭제하거나 입금 장부를 변경하지 않습니다.'))return false;
+   const previous=readSetting('enabled');
    try{writeSetting('enabled','1')}catch(e){status('브라우저 설정 저장 실패: '+e.message);return false}
-   return upload(true);
+   const success=await upload(true);
+   if(!success)writeSetting('enabled',previous==='1'?'1':'0');
+   return success;
   }
   async function onLocalChange(){
    if(ready()&&enabled())return upload(false);
