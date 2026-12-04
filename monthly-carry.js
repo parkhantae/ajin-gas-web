@@ -41,8 +41,10 @@
    }else{
     warnings.push(name+" (행 "+rowId+"): 11월 청구금액을 확인할 수 없어 이월 제외");continue;
    }
-   const receipts=payments.filter(p=>p?.key===key&&!p.voided);
+   const allReceipts=payments.filter(p=>p?.key===key);
+   const receipts=allReceipts.filter(p=>!p.voided);
    const received=receipts.reduce((sum,p)=>sum+Number(p.amount||0),0);
+   const paymentDetails=allReceipts.map(p=>({date:String(p.date||""),payer:String(p.payer||root.AjinPaymentMeta?.payerFor(p)||"미기록"),amount:Number(p.amount||0),voided:!!p.voided}));
    if(!money(received))throw Error(name+" 입금 기록의 금액을 확인하세요.");
    const remainder=sourceTotal-received;
    const targetKey=targetMonth+"|"+name+"|"+rowId;
@@ -54,7 +56,7 @@
      warnings.push(name+" (행 "+rowId+"): 엑셀과 수금 장부의 11월 청구액이 다름 · 장부 기준으로 계산");
    }
    items.push({sourceKey:key,targetKey,name,sourceMonth,targetMonth,previousReading:reading,
-    unitPrice:Math.round(rate),sourceTotal,received,arrears:Math.max(0,remainder),
+    unitPrice:rate,sourceTotal,received,paymentDetails,arrears:Math.max(0,remainder),
     credit:Math.max(0,-remainder),source,existing:!!bills[targetKey]});
   }
   if(!items.length)throw Error("이월 가능한 검침 행이 없습니다. 전월 검침/단가/청구액을 확인하세요.");
