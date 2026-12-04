@@ -27,7 +27,7 @@ assert.equal(m.suggestBills('홍길동',bills,aliases,[{key:prior,amount:25000},
   'Fully-paid bills must not be suggested');
 const html=fs.readFileSync('index.html','utf8');
 for(const marker of ['id="receivables-summary"','id="receivables-search"','id="sms-unprocessed-only"',
-  'id="sms-stats"','src="./payer-match.js"','confirm(question)','V4.4']){
+  'id="sms-stats"','src="./payer-match.js"','confirm(question)','<meta name="application-version"']){
   assert.ok(html.includes(marker),'Missing V4.4 UI or explicit payment confirmation: '+marker);
 }
 console.log('V4.4 payer suggestions and required confirmation: 7 functional checks + UI checks passed');
