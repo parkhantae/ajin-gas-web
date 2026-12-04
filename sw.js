@@ -1,5 +1,5 @@
-const CACHE='ajin-app-v49';
-const SHELL=['./index.html','./sync.js','./auth-session.js','./payer-match.js','./payment-meta.js','./excel-cache.js','./auto-pay.js','./ledger-ops.js','./xlsx-ledger.js','./manifest.webmanifest','./icon.svg'];
+const CACHE='ajin-app-v50';
+const SHELL=['./index.html','./sync.js','./auth-session.js','./payer-match.js','./payment-meta.js','./excel-cache.js','./auto-pay.js','./ledger-ops.js','./xlsx-ledger.js','./excel-cloud.js','./excel-cloud-sync.js','./manifest.webmanifest','./icon.svg'];
 self.addEventListener('install',event=>{
   event.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()));
 });
