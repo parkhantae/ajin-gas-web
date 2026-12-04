@@ -156,7 +156,7 @@ async function load(){
     }
     $('search').value='';list();
     $('status').textContent=rows.length+'개 검침 행 · 동일 거래처의 여러 검침은 별도 표시됩니다.';
-    try{renderExcelAmountChanges()}catch(_){};
+    try{renderExcelAmountChanges();window.AjinRenderCarryover?.()}catch(_){};
     return true;
   }catch(e){
     if(ticket!==sheetLoadTicket||localZip!==zip)return false;
@@ -392,8 +392,9 @@ function renderPaymentAdmin(){
 $('payment-search').addEventListener('input',renderPaymentAdmin);
 renderPaymentAdmin();
 
-;window.AjinExcelReady=restoreCachedWorkbook();
-</script><script src="./payer-match.js"></script><script>
+;window.AjinCarryoverContext=()=>({rows,sheetName:$('sheet').selectedOptions[0]?.textContent||'',month:$('month').value,unit:Number($('unit').value),bills:db.bills||{},payments:db.payments||[]});
+ window.AjinExcelReady=restoreCachedWorkbook();
+</script><script src="./monthly-carry-ui.js"></script><script src="./payer-match.js"></script><script>
 (function(){
   const input=document.getElementById('smsimport');
   const out=document.getElementById('smsqueue');
