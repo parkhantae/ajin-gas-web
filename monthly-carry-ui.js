@@ -49,7 +49,7 @@ function render(){
       const receivedText=money(item.received)+(waiting?" · 엑셀 미반영 "+money(waiting):"");
       const carryText=money(item.arrears)+(waiting?" · 반영 후 예상 "+money(Math.max(0,item.arrears-waiting)):"");
       for(const value of [item.name,String(item.previousReading),receivedText,
-        carryText,dates||(waiting?"엑셀 수금날짜 확인 중":"입금 없음")]){
+        carryText,dates||(waiting?"엑셀 입금날짜 확인 중":"입금 없음")]){
         const cell=document.createElement("td");cell.textContent=value;tr.append(cell);
       }
       body.append(tr);
