@@ -15,7 +15,8 @@ function render(){
  try{
   const p=preview();
   box.textContent="엑셀 수금 "+p.rowsWithExcelPayments+"건 · 장부 반영 필요 "+p.candidates.length+"건 ("+
-    fmt(p.proposedTotal)+") · 이미 반영 "+p.matching.length+"건 · 보류 "+p.warnings.length+"건";
+    fmt(p.proposedTotal)+") · 이미 반영 "+p.matching.length+"건 · 보류 "+p.warnings.length+"건"+
+    (p.candidates.length?"\n미반영 수금은 아래 버튼을 확인·반영해야 다음 달 이월 계산에 포함됩니다.":"");
   const t=document.createElement("table");t.className="receivables-table";
   const head=document.createElement("tr");
   for(const v of ["거래처","엑셀 수금","장부 수금","추가 반영","수금 날짜"]){
@@ -37,6 +38,7 @@ function render(){
    list.append(w);
   }
   btn.disabled=!p.candidates.length;
+  btn.textContent=p.candidates.length?"엑셀 수금 "+p.candidates.length+"건 · "+fmt(p.proposedTotal)+" 확인 후 반영":"추가 반영할 엑셀 수금 없음";
  }catch(e){box.textContent="엑셀 수금 대조: "+String(e.message||e)}
 }
 function accept(){
