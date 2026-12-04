@@ -421,7 +421,13 @@ renderReceivables();
 (function(){
   'use strict';
   const el=id=>document.getElementById(id);
-  const state={url:'',key:'',token:'',refresh:'',expiresAt:0,email:'',remember:true,poll:null,lastSms:'',busy:false};
+  const state={url:'',key:'',token:'',refresh:'',expiresAt:0,email:'',remember:true,poll:null,lastSms:'',busy:false,lastInboxMaxId:0};
+  const AUTO_FLAG='ajin-auto-pay-enabled-v1';
+  const AUTO_CURSOR='ajin-auto-pay-cursor-v1';
+  const AUTO_OWNER='ajin-auto-pay-owner-v1';
+  const autoToggle=el('auto-post-toggle'),autoStatus=el('auto-post-status');
+  const autoOwner=()=>state.url+'|'+String(state.email||'').trim().toLowerCase();
+  const autoActive=()=>autoToggle.checked&&!!state.token&&localStorage.getItem(AUTO_FLAG)==='1'&&localStorage.getItem(AUTO_OWNER)===autoOwner();
   const authStore=window.AjinCloudSession;
   let refreshPromise=null;
   try{
@@ -432,7 +438,37 @@ renderReceivables();
   function allowed(){return /^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/i.test(el('cloud-url').value.trim());}
   function ready(value){for(const id of ['cloud-refresh','cloud-logout','cloud-backup','cloud-restore','cloud-sync'])el(id).disabled=!value;}
   function clearPoll(){if(state.poll){clearInterval(state.poll);state.poll=null;}}
-  function quit(){window.AjinSetCompanyStamp?.(null);clearPoll();if(syncCtl)syncCtl.reset();optedIn=false;state.token='';state.refresh='';state.expiresAt=0;state.lastSms='';authStore?.clear();try{localStorage.removeItem('ajin-sync-enabled-v1');}catch(_){}ready(false);notice('로그아웃 완료 · 저장된 로그인 토큰을 삭제했습니다. 로컬 수금 장부는 유지됩니다.');}
+  autoToggle.addEventListener('change',async()=>{
+    if(!autoToggle.checked){
+      try{localStorage.setItem(AUTO_FLAG,'0')}catch(_){}
+      autoStatus.textContent='자동 반영 꺼짐 · 새 문자도 자동으로 차감하지 않습니다.';
+      return;
+    }
+    autoToggle.disabled=true;
+    try{
+      if(!state.token||!optedIn||!syncCtl)throw Error('클라우드 로그인과 안전 동기화를 먼저 켜주세요.');
+      if(!window.AjinAutoPay)throw Error('자동 반영 모듈 로드 실패: 페이지를 새로고침하세요.');
+      if(!await syncCtl.sync(true))throw Error('안전 동기화 확인 실패 · 다시 시도해 주세요.');
+      const latest=await request('/rest/v1/ajin_sms_inbox?select=id&order=id.desc&limit=1');
+      if(!Array.isArray(latest))throw Error('문자 번호를 조회하지 못했습니다.');
+      const maxId=Number(latest[0]?.id)||0;
+      if(!Number.isSafeInteger(maxId)||maxId<0)throw Error('문자 번호가 올바르지 않습니다.');
+      localStorage.setItem(AUTO_OWNER,autoOwner());
+      localStorage.setItem(AUTO_CURSOR,String(maxId));
+      localStorage.setItem(AUTO_FLAG,'1');
+      state.lastInboxMaxId=maxId;
+      autoStatus.textContent='자동 반영 켜짐 · 지금까지의 문자는 그대로, 이후 새로 수신된 문자부터 처리합니다. 거래처를 여러 곳에 연결했거나 미납 청구서가 여러 건이면 직접 확인하세요.';
+    }catch(e){
+      autoToggle.checked=false;
+      try{localStorage.setItem(AUTO_FLAG,'0')}catch(_){}
+      autoStatus.textContent='자동 반영 활성화 실패: '+String(e.message||e);
+    }finally{autoToggle.disabled=false}
+  });
+  function quit(){
+    autoToggle.checked=false;
+    try{localStorage.removeItem(AUTO_FLAG);localStorage.removeItem(AUTO_CURSOR);localStorage.removeItem(AUTO_OWNER)}catch(_){}
+    autoStatus.textContent='자동 반영 꺼짐 · 로그아웃되어 중지했습니다.';
+    window.AjinSetCompanyStamp?.(null);clearPoll();if(syncCtl)syncCtl.reset();optedIn=false;state.token='';state.refresh='';state.expiresAt=0;state.lastSms='';authStore?.clear();try{localStorage.removeItem('ajin-sync-enabled-v1');}catch(_){}ready(false);notice('로그아웃 완료 · 저장된 로그인 토큰을 삭제했습니다. 로컬 수금 장부는 유지됩니다.');}
   function errorText(j){return j?.msg||j?.error_description||j?.message||j?.error||j?.error_code||'알 수 없는 오류';}
   function loginError(err){
     const raw=String(err?.message||err||'알 수 없는 오류');
@@ -494,6 +530,8 @@ renderReceivables();
     finally{refreshPromise=null}
   }
   async function activateCloud(auto=false){
+    autoToggle.checked=localStorage.getItem(AUTO_FLAG)==='1'&&localStorage.getItem(AUTO_OWNER)===autoOwner();
+    autoStatus.textContent=autoToggle.checked?'자동 반영 켜짐 · 신규 문자부터 검증합니다.':'자동 반영 꺼짐 · 원하는 경우 직접 켜주세요.';
     ready(true);
     notice(auto?'이 기기에 저장된 로그인으로 자동 접속했습니다. 입금 문자를 확인 중…':'클라우드 인증 성공 · 입금 문자 확인 중…');
     try{await cloudPull();}
