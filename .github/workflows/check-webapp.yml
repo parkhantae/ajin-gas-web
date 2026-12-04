@@ -27,6 +27,13 @@ jobs:
         run: |
           node --check ledger-ops.js
           node tests/ledger-ops.test.cjs
+      - name: Test meter manual payment linking and actual Excel J/K payment dates
+        run: |
+          node --check meter-ledger.js
+          node tests/meter-ledger.test.cjs
+          node --check excel-receipts.js
+          node --check excel-receipts-ui.js
+          node tests/excel-receipts.test.cjs
       - name: Check month rollover, November payment dates and workbook
         run: |
           node --check monthly-carry.js
