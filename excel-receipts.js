@@ -45,6 +45,18 @@ function analyze({rows,month,unit,bills,payments,amountColumn,dateColumn}){
    if(!match){warnings.push(display+": 수동 입금 연결 모듈 오류");continue;}
    const date=parseExcelDate(row[dateColumn]);
    if(!date){warnings.push(display+": "+total.toLocaleString("ko-KR")+"원 수금 기록은 있으나 수금날짜가 없어 반영 보류");continue;}
+   const [billY,billM]=month.split("-").map(Number);
+   const [paidY,paidM]=date.slice(0,7).split("-").map(Number);
+   const monthsEarlier=(billY-paidY)*12+(billM-paidM);
+   if(monthsEarlier>2){
+     warnings.push(display+": 엑셀 수금날짜 "+date+"가 "+month+" 청구분보다 오래되어 이전 청구분 입금인지 확인 필요");
+     continue;
+   }
+   const paidDay=new Date(date.slice(0,10)+"T00:00:00Z").getTime();
+   if(paidDay>Date.now()+86400000||monthsEarlier< -12){
+     warnings.push(display+": 수금날짜 "+date+"가 비정상적인 미래 날짜로 보여 반영 보류");
+     continue;
+   }
    if(match.warning&&/여러 개|보류|중복 차감/.test(match.warning)){
      warnings.push(display+": "+match.warning);continue;
    }
