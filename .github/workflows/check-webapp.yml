@@ -21,6 +21,10 @@ jobs:
           node tests/payer-match.test.cjs
       - name: Test remembered login and rotating refresh token
         run: node tests/auth-session.test.cjs
+      - name: Test payer display (including past SMS records)
+        run: |
+          node --check payment-meta.js
+          node tests/payment-meta.test.cjs
       - name: Test safe ledger merging and conflict protection
         run: node tests/sync.test.cjs
       - name: Check every embedded script in index.html
