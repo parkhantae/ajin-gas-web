@@ -11,9 +11,15 @@ function mergeBooks(local,remote){
     if(!obj(b))throw Error("거래처 청구 정보가 올바르지 않습니다.");
     const prev=bills[k];
     if(!prev){bills[k]=b;continue}
-    const fields=["name","month","total"];
-    if(fields.some(f=>String(prev[f]??"")!==String(b[f]??""))||(prev.due&&b.due&&prev.due!==b.due))throw Error("거래처 청구금액/기한 충돌: "+k);
-    bills[k]={...prev,...b,due:b.due||prev.due||""};
+    const fields=["name","month"];
+    if(fields.some(f=>String(prev[f]??"")!==String(b[f]??""))||(prev.due&&b.due&&prev.due!==b.due))
+      throw Error("거래처명/청구월/기한 충돌: "+k);
+    // An explicit Excel amount review can advance a stale device, while
+    // unrelated concurrent modifications still halt sync without overwriting.
+    const revision=window.AjinBillRevisions;
+    if(!revision)throw Error("청구금액 변경 검증 모듈 누락: 새로고침하세요.");
+    const winner=revision.reconcile(b,prev,k);
+    bills[k]={...prev,...b,...winner,due:b.due||prev.due||""};
   }
   const payerMap={...(obj(remote.payerMap)?remote.payerMap:{})};
   for(const [k,v] of Object.entries(obj(local.payerMap)?local.payerMap:{})){
