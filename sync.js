@@ -1,4 +1,4 @@
-/* AjinGas V4.1: owner-scoped, conflict-detecting ledger merge. No secrets. */
+/* AjinGas V4.3: owner-scoped, conflict-detecting ledger merge with sync health. No secrets. */
 (function(){
 "use strict";
 function mergeBooks(local,remote){
@@ -46,18 +46,21 @@ function mergeBooks(local,remote){
 }
 const stable=x=>JSON.stringify(x,(_,v)=>v&&typeof v==="object"&&!Array.isArray(v)?Object.fromEntries(Object.entries(v).sort(([a],[b])=>a.localeCompare(b))):v);
 window.AjinSync={
- attach({request,notice,isLoggedIn,read,apply}){
+ attach({request,notice,isLoggedIn,read,apply,onStatus}){
+  const report=(phase,details={})=>{try{onStatus?.(phase,details)}catch(_){}};
   let running=false,timer=null,epoch=0,enabled=false;
   function changed(){
     epoch++;
     if(!enabled||!isLoggedIn())return;
+    report('pending');
     clearTimeout(timer);timer=setTimeout(()=>sync(true),1700);
   }
-  function reset(){enabled=false;clearTimeout(timer);timer=null}
+  function reset(){enabled=false;clearTimeout(timer);timer=null;report('off')}
   async function sync(quiet=false){
     if(!isLoggedIn()){if(!quiet)notice("먼저 클라우드 로그인을 해주세요.");return false}
     if(running)return false;
     running=true;
+    report('syncing');
     let succeeded=false,startEpoch=epoch;
     try{
       for(let i=0;i<4;i++){
@@ -85,12 +88,14 @@ window.AjinSync={
         if(epoch!==startEpoch){startEpoch=epoch;continue}
         if(stable(local)!==stable(merged)&&!apply(merged))throw Error("기기 저장 실패. 기존 자료를 보존했습니다.");
         succeeded=true;enabled=true;
+        report('ok',{payments:merged.payments.length,bills:Object.keys(merged.bills).length,checkedAt:Date.now()});
         if(!quiet)notice("안전 동기화 완료 · 입금 "+merged.payments.length+"건 / 거래처 청구 "+Object.keys(merged.bills).length+"건\n다른 기기의 입금도 합쳤습니다. 동일 문자 중복은 한 번만 유지합니다.");
         return true;
       }
       throw Error("다른 기기에서 동시에 수정 중입니다. 잠시 후 다시 동기화를 눌러주세요.");
     }catch(e){
       enabled=false;
+      report('error',{message:String(e.message||e)});
       notice("수금 동기화 중단 · "+String(e.message||e)+"\n기기와 서버의 기존 장부는 자동 교체하지 않았습니다. 수금 자료 백업 후 충돌 내용을 확인하세요.");
       return false;
     }finally{
