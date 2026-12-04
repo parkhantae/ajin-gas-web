@@ -80,6 +80,9 @@ jobs:
           path.unlink()
           print("XLSX packaging, formulas and canceled payment exclusion verified")
           PY
+      - name: Test live invoice refresh after Excel save
+        run: |
+          node tests/live-invoice-refresh.test.cjs
       - name: Test edited original Excel detection and reviewed invoice changes
         run: |
           node --check original-file.js
