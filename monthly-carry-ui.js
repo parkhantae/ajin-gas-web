@@ -7,11 +7,11 @@ let lastSignature="";
 function pendingExcelReceipts(){
  const bridge=root.AjinExcelReceiptBridge;
  if(!bridge||!root.AjinExcelReceipts)return null;
- try{return root.AjinExcelReceipts.analyze(bridge.read())}catch(_){return null}
+ try{return root.AjinExcelReceipts.analyze(bridge.read())}catch(e){return {error:String(e.message||e),candidates:[],warnings:[],proposedTotal:0}}
 }
 function context(){
   const c=root.AjinCarryoverContext?.();
-  if(!c)throw Error("이월 화면에서 검침·수금 장부를 읽을 수 없습니다.");
+  if(!c)throw Error("이월 화면에서 검침·입금 장부를 읽을 수 없습니다.");
   const sheet=String(c.sheetName||"").match(/(\d{4})년\s*(\d{1,2})월/);
   const month=sheet?sheet[1]+"-"+sheet[2].padStart(2,"0"):c.month;
   return root.AjinMonthlyCarryover.build({
@@ -28,15 +28,17 @@ function render(){
     const plan=context();
     lastSignature=JSON.stringify([plan.sourceMonth,plan.received,plan.items.length]);
     const pending=pendingExcelReceipts();
-    const pendingBySource=new Map((pending?.candidates||[]).map(p=>[p.sourceKey,p.amount]));
+    const pendingBySource=new Map((pending?.candidates||[]).map(p=>[p.sourceKey,p]));
+    const extra=plan.items.reduce((sum,item)=>sum+Math.min(item.arrears,pendingBySource.get(item.sourceKey)?.amount||0),0);
     box.textContent=plan.sourceMonth+" 검침 "+plan.items.length+"건 → "+plan.targetMonth+" 초안\n"+
-      "전월 청구분 입금 합계 "+money(plan.received)+" / 이월할 미수금 "+money(plan.receivables)+
+      "전월 청구분 입금 합계 "+money(plan.received+extra)+" / 이월할 미수금 "+money(plan.receivables-extra)+
       "\n입금 등록·취소·장부 동기화 후 이 계산은 자동 갱신됩니다."+
-      (pending?.candidates?.length?"\n※ 엑셀에 수금 "+pending.candidates.length+"건, "+money(pending.proposedTotal)+"이 아직 장부에 반영되지 않았습니다. 아래 확인 버튼으로 반영하면 이월액이 재계산됩니다.":"")+
-      (pending?.warnings?.length?"\n※ 엑셀 수금 "+pending.warnings.length+"건은 날짜 누락·과거 입금 등으로 별도 확인이 필요합니다.":"");
+      (pending?.candidates?.length?"\n※ 엑셀 수기 입금 "+pending.candidates.length+"건, "+money(pending.proposedTotal)+"을 미리 계산했습니다. 장부 확정은 아래 버튼에서 진행하세요.":"")+
+      (pending?.error?"\n※ 엑셀 입금 확인 실패: "+pending.error:"")+
+      (pending?.warnings?.length?"\n※ 엑셀 입금 "+pending.warnings.length+"건은 날짜 누락·과거 입금 등으로 별도 확인이 필요합니다.":"");
     const table=document.createElement("table");table.className="receivables-table";
     const thead=document.createElement("thead"),header=document.createElement("tr");
-    for(const name of ["거래처","전월 검침","11월 수금","이월 잔액","실제 입금 날짜·시간"]){
+    for(const name of ["거래처","전월 검침",plan.sourceMonth.slice(5)+"월 입금액","이월 잔액","실제 입금 날짜·시간"]){
       const cell=document.createElement("th");cell.textContent=name;header.append(cell);
     }
     thead.append(header);table.append(thead);
@@ -45,11 +47,12 @@ function render(){
       const tr=document.createElement("tr");
       const dates=(item.paymentDetails||[]).filter(p=>!p.voided)
          .map(p=>p.date+" "+money(p.amount)).join(" / ");
-      const waiting=pendingBySource.get(item.sourceKey)||0;
-      const receivedText=money(item.received)+(waiting?" · 엑셀 미반영 "+money(waiting):"");
-      const carryText=money(item.arrears)+(waiting?" · 반영 후 예상 "+money(Math.max(0,item.arrears-waiting)):"");
+      const candidate=pendingBySource.get(item.sourceKey);
+      const waiting=candidate?.amount||0;
+      const receivedText=money(item.received+waiting)+(waiting?" (엑셀 포함·미확정)":"");
+      const carryText=money(Math.max(0,item.arrears-waiting));
       for(const value of [item.name,String(item.previousReading),receivedText,
-        carryText,dates||(waiting?"엑셀 입금날짜 확인 중":"입금 없음")]){
+        carryText,[dates, candidate?candidate.date+" "+money(waiting)+" (엑셀)":""].filter(Boolean).join(" / ")||"입금 없음"]){
         const cell=document.createElement("td");cell.textContent=value;tr.append(cell);
       }
       body.append(tr);
@@ -66,8 +69,8 @@ function render(){
       list.append(p);
     }
     if(reviewButton&&pending?.candidates?.length)reviewButton.hidden=false;
-    button.disabled=Boolean(pending?.candidates?.length);
-    if(button.disabled)button.title="엑셀 미반영 수금을 먼저 확인하세요.";
+    button.disabled=Boolean(pending?.error||pending?.candidates?.length);
+    if(button.disabled)button.title="엑셀 미반영 입금을 먼저 확인하세요.";
     else button.title="";
   }catch(e){
     lastSignature="";
@@ -78,13 +81,14 @@ async function exportNow(){
   try{
     const plan=context();
     const pending=pendingExcelReceipts();
-    if(pending?.candidates?.length)throw Error("엑셀 미반영 수금 "+pending.candidates.length+"건이 있습니다. 먼저 '엑셀 미반영 수금 확인 후 장부에 적용'을 완료하세요.");
+    if(pending?.error)throw Error(pending.error);
+    if(pending?.candidates?.length)throw Error("엑셀 미반영 입금 "+pending.candidates.length+"건이 있습니다. 먼저 '엑셀 미반영 입금 확인 후 장부에 적용'을 완료하세요.");
     const duplicates=plan.items.filter(i=>i.existing).length;
     if(duplicates&&!confirm("다음 달 청구서가 이미 등록된 거래처 "+duplicates+"건이 있습니다.\n기존 장부를 변경하지 않고 초안만 저장할까요?"))return;
     if(!confirm(plan.sourceMonth+" 검침에서 "+plan.targetMonth+" 초안을 생성할까요?\n"+
       "11월 청구분 입금 "+money(plan.received)+" / 이월 미수 "+money(plan.receivables)+
-      "\n입금 날짜는 실제 은행 문자 그대로 기록하며, 12월 새 검침값은 직접 입력해야 합니다.\n"+
-      "기존 검침 파일·수금 장부는 수정하지 않습니다."))return;
+      "\n입금 날짜는 은행 문자 또는 원본 엑셀 기록 그대로 사용하며, 12월 새 검침값은 직접 입력해야 합니다.\n"+
+      "기존 검침 파일·입금 장부는 수정하지 않습니다."))return;
     const bytes=root.AjinXlsxLedger.exportCarryover(plan);
     const blob=new Blob([bytes],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
     const url=URL.createObjectURL(blob),a=document.createElement("a");
