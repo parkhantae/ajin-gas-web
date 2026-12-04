@@ -513,6 +513,34 @@ renderPaymentAdmin();
   const autoActive=()=>autoToggle.checked&&!!state.token&&localStorage.getItem(AUTO_FLAG)==='1'&&localStorage.getItem(AUTO_OWNER)===autoOwner();
   const authStore=window.AjinCloudSession;
   let refreshPromise=null;
+  const cloudExcel=window.AjinExcelLink?.attach({
+    request,
+    readLocal:()=>excelCache?.read(),
+    applyRemote:async(buffer,name,sheetName)=>{
+      const ticket=++excelOpenTicket;
+      ++sheetLoadTicket;
+      try{
+        const valid=await openWorkbook(buffer,name,sheetName,ticket);
+        if(!valid||ticket!==excelOpenTicket)return false;
+        await excelCache.save(buffer,name,sheetName||$('sheet').selectedOptions[0]?.textContent||'');
+        excelStatus('클라우드 엑셀 자동 불러오기 완료: '+name);
+        return true;
+      }catch(e){excelStatus('클라우드 엑셀 불러오기 실패: '+String(e.message||e),true);return false}
+    },
+    identity:()=>state.url+'|'+String(state.email||'').trim().toLowerCase(),
+    isLoggedIn:()=>Boolean(state.token),
+    status:message=>{el('excel-cloud-status').textContent=message},
+    ask:message=>confirm(message)
+  });
+  el('excel-link-enable').onclick=()=>cloudExcel?.enable();
+  el('excel-cloud-pull').onclick=async()=>{
+    if(!state.token)return el('excel-cloud-status').textContent='클라우드에 먼저 로그인하세요.';
+    if(!confirm('클라우드의 엑셀을 이 기기로 가져올까요?\n현재 선택된 파일이 다른 경우에는 기존 파일을 교체합니다.\n입금·수금 장부는 유지됩니다.'))return;
+    await cloudExcel?.fetchRemote(true);
+  };
+  el('excel-cloud-upload').onclick=()=>cloudExcel?.upload(true);
+  window.addEventListener('ajin-excel-local-updated',()=>cloudExcel?.onLocalChange().catch(()=>{}));
+
   try{
     const conf=JSON.parse(localStorage.getItem('ajin-cloud-config-v1')||'{}');
     el('cloud-url').value=conf.url||'https://bekkkxzgbwinhvduxtgw.supabase.co';el('cloud-key').value=conf.key||'sb_publishable_PUU65axcNOO_EHJ-gCiLLg_WNDaKHhX';
@@ -548,6 +576,7 @@ renderPaymentAdmin();
     }finally{autoToggle.disabled=false}
   });
   function quit(){
+    cloudExcel?.logout();
     autoToggle.checked=false;
     try{localStorage.removeItem(AUTO_FLAG);localStorage.removeItem(AUTO_CURSOR);localStorage.removeItem(AUTO_OWNER)}catch(_){}
     autoStatus.textContent='자동 반영 꺼짐 · 로그아웃되어 중지했습니다.';
@@ -632,6 +661,10 @@ renderPaymentAdmin();
       const ok=await syncCtl.sync(true);
       if(!ok)optedIn=false;
     }
+    try{
+      await window.AjinExcelReady;
+      await cloudExcel?.refresh();
+    }catch(e){el('excel-cloud-status').textContent='엑셀 자동 연동 확인 실패: '+String(e.message||e)}
     if(auto&&!el('cloud-status').textContent.includes('실패')&&!el('cloud-status').textContent.includes('중단'))
       notice('자동 로그인 완료 · '+el('cloud-status').textContent);
   }
@@ -688,8 +721,14 @@ renderPaymentAdmin();
     if(success)try{localStorage.setItem('ajin-sync-enabled-v1','1');}catch(_){}
   }
   el('cloud-sync').onclick=startLedgerSync;
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&optedIn&&state.token&&syncCtl)syncCtl.sync(true).catch(()=>{});});
-  window.addEventListener('online',()=>{if(optedIn&&state.token&&syncCtl)syncCtl.sync(true).catch(()=>{});});
+  document.addEventListener('visibilitychange',()=>{
+    if(!document.hidden&&optedIn&&state.token&&syncCtl)syncCtl.sync(true).catch(()=>{});
+    if(!document.hidden&&state.token)cloudExcel?.refresh().catch(()=>{});
+  });
+  window.addEventListener('online',()=>{
+    if(optedIn&&state.token&&syncCtl)syncCtl.sync(true).catch(()=>{});
+    if(state.token)cloudExcel?.refresh().catch(()=>{});
+  });
   el('cloud-login').onclick=async()=>{
     if(!allowed())return notice('프로젝트 URL을 https://xxxx.supabase.co 형식으로 입력하세요.');
     const key=el('cloud-key').value.trim();
