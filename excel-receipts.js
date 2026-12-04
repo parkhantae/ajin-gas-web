@@ -4,7 +4,7 @@
 (function(root){
 "use strict";
 const int=n=>Number.isSafeInteger(n)&&n>=0;
-function parseExcelDate(raw){
+function parseExcelDate(raw,billMonth){
   if(raw==null||raw==="")return "";
   if(typeof raw==="number"||(typeof raw==="string"&&/^\d{5}(?:\.\d+)?$/.test(raw.trim()))){
     const serial=Number(raw);
@@ -13,7 +13,11 @@ function parseExcelDate(raw){
     if(!Number.isFinite(day.getTime()))return "";
     return day.toISOString().slice(0,serial%1===0?10:16).replace("T"," ");
   }
-  const text=String(raw).trim();
+  let text=String(raw).trim();
+  if(/^\d{4}-\d{2}$/.test(billMonth||"")){
+    const short=text.match(/^(\d{1,2})\s*[-./월]\s*(\d{1,2})(?:일)?(?:\s+(\d{1,2}):(\d{2}))?\.?$/);
+    if(short){const [y,m]=billMonth.split("-").map(Number);const pm=Number(short[1]);const year=m===12&&pm===1?y+1:m===1&&pm===12?y-1:y;text=year+"-"+pm+"-"+short[2]+(short[3]?" "+short[3]+":"+short[4]:"");}
+  }
   let match=text.match(/^(\d{4})[-./년 ]\s*(\d{1,2})[-./월 ]\s*(\d{1,2})(?:[일\sT]+(\d{1,2}):(\d{2}))?/);
   if(!match)return "";
   const [year,month,day,hour,minute]=[+match[1],+match[2],+match[3],Number(match[4]||0),Number(match[5]||0)];
@@ -23,7 +27,7 @@ function parseExcelDate(raw){
   return match[4]?base+" "+String(hour).padStart(2,"0")+":"+String(minute).padStart(2,"0"):base;
 }
 function analyze({rows,month,unit,bills,payments,amountColumn,dateColumn}){
- if(!Array.isArray(rows)||!Array.isArray(payments)||!bills||typeof bills!=="object")throw Error("검침 또는 수금 장부가 비어 있습니다.");
+ if(!Array.isArray(rows)||!Array.isArray(payments)||!bills||typeof bills!=="object")throw Error("검침 또는 입금 장부가 비어 있습니다.");
  if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)||![1,1000].includes(unit))throw Error("청구월과 엑셀 금액 단위를 확인하세요.");
  if(!/^[A-Z]{1,2}$/.test(amountColumn||"")||!/^[A-Z]{1,2}$/.test(dateColumn||""))
    throw Error("이 시트의 입금액(J열)·입금날짜(K열) 원본 헤더를 확인할 수 없습니다.");
@@ -43,12 +47,12 @@ function analyze({rows,month,unit,bills,payments,amountColumn,dateColumn}){
    const display=name+" (행 "+String(row.row||"?")+")";
    const match=root.AjinMeterLedger?.resolve({rows,month,row,bills,payments});
    if(!match){warnings.push(display+": 수동 입금 연결 모듈 오류");continue;}
-   const date=parseExcelDate(row[dateColumn]);
-   if(!date){warnings.push(display+": "+total.toLocaleString("ko-KR")+"원 수금 기록은 있으나 입금날짜가 없어 반영 보류");continue;}
+   const date=parseExcelDate(row[dateColumn],month);
+   if(!date){warnings.push(display+": "+total.toLocaleString("ko-KR")+"원 입금 기록은 있으나 입금날짜가 없어 반영 보류");continue;}
    const [billY,billM]=month.split("-").map(Number);
    const [paidY,paidM]=date.slice(0,7).split("-").map(Number);
    const monthsEarlier=(billY-paidY)*12+(billM-paidM);
-   if(monthsEarlier>2){
+   if(monthsEarlier>0){
      warnings.push(display+": 엑셀 입금날짜 "+date+"가 "+month+" 청구분보다 오래되어 이전 청구분 입금인지 확인 필요");
      continue;
    }
@@ -66,7 +70,7 @@ function analyze({rows,month,unit,bills,payments,amountColumn,dateColumn}){
      matching.push({name,sourceKey,ledgerKey:match.ledgerKey,amount:total,date});continue;
    }
    if(delta<0){
-     warnings.push(display+": 엑셀 수금 "+total.toLocaleString("ko-KR")+"원보다 장부 수금 "+prev.toLocaleString("ko-KR")+"원이 많아 수동 확인 필요");
+     warnings.push(display+": 엑셀 입금 "+total.toLocaleString("ko-KR")+"원보다 장부 입금 "+prev.toLocaleString("ko-KR")+"원이 많아 수동 확인 필요");
      continue;
    }
    let billTotal=match.bill?.total;
@@ -80,10 +84,11 @@ function analyze({rows,month,unit,bills,payments,amountColumn,dateColumn}){
    if(!int(Number(billTotal))||total>Number(billTotal)){
      warnings.push(display+": 엑셀 입금액이 청구액을 초과하여 보류합니다.");continue;
    }
+   if(payments.some(p=>p.voided&&p.excelSourceKey===sourceKey)){warnings.push(display+": 취소한 엑셀 입금 기록이 있어 재반영 보류");continue;}
    const ref=sourceKey+"|"+date+"|"+total;
    const id="excel-meter:"+ref;
    if(payments.some(p=>p.id===id)){
-     warnings.push(display+": 이전에 반영된 엑셀 수금 내역과 장부 금액이 다릅니다. 직접 확인하세요.");
+     warnings.push(display+": 이전에 반영된 엑셀 입금 내역과 장부 금액이 다릅니다. 직접 확인하세요.");
      continue;
    }
    candidates.push({sourceKey,ledgerKey:match.ledgerKey,name,month,amount:delta,
@@ -94,14 +99,14 @@ function analyze({rows,month,unit,bills,payments,amountColumn,dateColumn}){
 }
 function apply(book,plan,at){
  if(!book||!Array.isArray(book.payments)||!book.bills||!Array.isArray(plan?.candidates))
-    throw Error("수금 반영 자료를 확인하세요.");
+    throw Error("입금 반영 자료를 확인하세요.");
  const bills={...book.bills},payments=book.payments.slice();
  const ids=new Set(payments.map(p=>p.id).filter(Boolean));
  for(const item of plan.candidates){
-   if(ids.has(item.id))throw Error("엑셀 수금 중복 반영 감지: "+item.name);
+   if(ids.has(item.id))throw Error("엑셀 입금 중복 반영 감지: "+item.name);
    const received=payments.filter(p=>p.key===item.ledgerKey&&!p.voided).reduce((n,p)=>n+Number(p.amount||0),0);
    if(!int(received)||received!==item.alreadyReceived)
-     throw Error("수금 기록이 변경되었습니다. 먼저 다시 대조하세요: "+item.name);
+     throw Error("입금 기록이 변경되었습니다. 먼저 다시 대조하세요: "+item.name);
    if(!bills[item.ledgerKey]){
      if(!item.createBill)throw Error("청구서가 변경되었습니다: "+item.name);
      bills[item.ledgerKey]={name:item.name,month:item.month,total:item.billTotal,due:""};
