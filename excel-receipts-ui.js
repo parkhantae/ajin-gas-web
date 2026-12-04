@@ -19,7 +19,7 @@ function render(){
     (p.candidates.length?"\n미반영 수금은 아래 버튼을 확인·반영해야 다음 달 이월 계산에 포함됩니다.":"");
   const t=document.createElement("table");t.className="receivables-table";
   const head=document.createElement("tr");
-  for(const v of ["거래처","엑셀 수금","장부 수금","추가 반영","수금 날짜"]){
+  for(const v of ["거래처","엑셀 수금","장부 수금","추가 반영","입금날짜"]){
     const th=document.createElement("th");th.textContent=v;head.append(th);
   }
   const thead=document.createElement("thead");thead.append(head);t.append(thead);
