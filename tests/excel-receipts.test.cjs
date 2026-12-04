@@ -35,6 +35,9 @@ assert.equal(plan.candidates[0].amount,92000,'Import only unposted delta after m
 assert.equal(excelReceipts.apply({bills:imported.bills,payments:[manual]},plan).payments.length,2);
 assert.equal(excelReceipts.analyze({...base,rows:[row(3,122,'')]}).candidates.length,0,'No date: hold');
 assert.ok(excelReceipts.analyze({...base,rows:[row(3,122,'')]}).warnings.some(x=>x.includes('수금날짜')));
+const oldDate=excelReceipts.analyze({...base,rows:[row(3,122,44758)]});
+assert.equal(oldDate.candidates.length,0,"An old 2022 payment date cannot silently pay 2026 invoice");
+assert.ok(oldDate.warnings.some(x=>x.includes('이전 청구분')));
 const over=excelReceipts.analyze({...base,payments:[{...manual,amount:130000}]});
 assert.equal(over.candidates.length,0,'Never subtract existing ledger amount');
 assert.ok(over.warnings.some(x=>x.includes('많아')));
