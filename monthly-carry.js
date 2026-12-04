@@ -13,7 +13,7 @@
   const targetMonth=nextMonth(sourceMonth);
   if(!Array.isArray(rows)||!rows.length)throw Error("전월 검침 엑셀을 먼저 불러오세요.");
   if(unit!==1&&unit!==1000)throw Error("원본 엑셀의 금액 단위(원/천원)를 확인하세요.");
-  if(!bills||typeof bills!=="object"||!Array.isArray(payments))throw Error("수금 장부를 읽을 수 없습니다.");
+  if(!bills||typeof bills!=="object"||!Array.isArray(payments))throw Error("입금 장부를 읽을 수 없습니다.");
   const items=[],warnings=[],seen=new Set();
   for(const row of rows){
    const rawName=String(row?.B||"");
@@ -55,7 +55,7 @@
    if(source==="장부"&&row.I!==""&&row.I!=null){
     const excelTotal=Number(row.I)*unit;
     if(money(excelTotal)&&excelTotal!==sourceTotal)
-     warnings.push(name+" (행 "+rowId+"): 엑셀과 수금 장부의 11월 청구액이 다름 · 장부 기준으로 계산");
+     warnings.push(name+" (행 "+rowId+"): 엑셀과 입금 장부의 11월 청구액이 다름 · 장부 기준으로 계산");
    }
    items.push({sourceKey:key,ledgerKey:match.ledgerKey,autoLinked:match.autoLinked,targetKey,name,sourceMonth,targetMonth,previousReading:reading,
     unitPrice:rate,sourceTotal,received,paymentDetails,arrears:Math.max(0,remainder),
