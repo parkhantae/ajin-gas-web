@@ -1,4 +1,4 @@
-const CACHE='ajin-app-v53-excel-payment-date-final';
+const CACHE='ajin-app-v54';
 const SHELL=['./index.html','./sync.js','./auth-session.js','./payer-match.js','./payment-meta.js','./excel-cache.js','./auto-pay.js','./ledger-ops.js','./meter-ledger.js','./excel-receipts.js','./excel-receipts-ui.js','./xlsx-ledger.js','./monthly-carry.js','./monthly-carry-ui.js','./excel-cloud.js','./excel-cloud-sync.js','./original-file.js','./bill-revisions.js','./manifest.webmanifest','./icon.svg'];
 self.addEventListener('install',event=>{
   event.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()));
