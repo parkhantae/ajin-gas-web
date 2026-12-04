@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><meta charset="utf-8"><script>(function(){try{const h=new URLSearchParams(location.hash.slice(1));if(h.get('type')==='recovery'&&h.get('access_token'))location.replace(new URL('./reset.html',location.href).pathname+location.search+location.hash);}catch(_){}})();</script><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#17334b"><meta name="referrer" content="no-referrer"><meta name="description" content="아진가스 검침·청구서·입금관리"><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" type="image/svg+xml" href="./icon.svg"><title>아진가스 스마트 청구서 V4.1</title><meta name="application-version" content="4.1"><style> *{box-sizing:border-box}body{margin:0;background:#eef2f6;font:16px system-ui,sans-serif;color:#182738}header{background:#17334b;color:white;padding:20px}main{max-width:1100px;margin:auto;padding:16px;display:grid;grid-template-columns:1fr 1fr;gap:16px}section{background:white;padding:16px;border-radius:12px}label{display:block;margin:12px 0 4px;font-weight:600}input,select,button{font:inherit;padding:10px;border:1px solid #b9c5cf;border-radius:7px;width:100%;min-width:0}button{background:#17334b;color:white;margin-top:8px;cursor:pointer}button.yellow{background:#fee500;color:#222}canvas{width:100%;height:auto;border:1px solid #ddd}.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}small{color:#536579}#status{white-space:pre-wrap;color:#a33} .infohint{border-left:4px solid #167f4a;background:#eaf7f0;padding:12px;border-radius:8px;line-height:1.6}.sms-card{border:1px solid #c5d4dc;border-radius:12px;padding:14px;margin:12px 0;background:#fbfdff}.sms-card h4{margin:0 0 8px;font-size:18px}.sms-card .summary{margin:8px 0 12px;color:#26455c}.sms-card label{font-size:15px}.sms-card button{margin-top:10px}.sms-card button:disabled{opacity:.5;cursor:not-allowed}.sms-note{font-size:14px;color:#526573;line-height:1.5}.sms-preview{border-radius:8px;padding:10px;background:#edf7f0;margin-top:9px;font-size:16px;line-height:1.65;white-space:pre-line}.sms-status{font-weight:700;color:#09683d}.sms-warn{color:#9a472c}.sms-record-balance{font-size:20px;font-weight:800}@media(max-width:720px){main{grid-template-columns:1fr}} @media print{header,#controls,#actions{display:none}main{display:block;padding:0}section{padding:0}canvas{width:100%;max-height:95vh;object-fit:contain;border:0}}</style><style>
+<!doctype html><html lang="ko"><meta charset="utf-8"><script>(function(){try{const h=new URLSearchParams(location.hash.slice(1));if(h.get('type')==='recovery'&&h.get('access_token'))location.replace(new URL('./reset.html',location.href).pathname+location.search+location.hash);}catch(_){}})();</script><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#17334b"><meta name="referrer" content="no-referrer"><meta name="description" content="아진가스 검침·청구서·입금관리"><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" type="image/svg+xml" href="./icon.svg"><title>아진가스 스마트 청구서 V4.2</title><meta name="application-version" content="4.2"><style> *{box-sizing:border-box}body{margin:0;background:#eef2f6;font:16px system-ui,sans-serif;color:#182738}header{background:#17334b;color:white;padding:20px}main{max-width:1100px;margin:auto;padding:16px;display:grid;grid-template-columns:1fr 1fr;gap:16px}section{background:white;padding:16px;border-radius:12px}label{display:block;margin:12px 0 4px;font-weight:600}input,select,button{font:inherit;padding:10px;border:1px solid #b9c5cf;border-radius:7px;width:100%;min-width:0}button{background:#17334b;color:white;margin-top:8px;cursor:pointer}button.yellow{background:#fee500;color:#222}canvas{width:100%;height:auto;border:1px solid #ddd}.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}small{color:#536579}#status{white-space:pre-wrap;color:#a33} .infohint{border-left:4px solid #167f4a;background:#eaf7f0;padding:12px;border-radius:8px;line-height:1.6}.sms-card{border:1px solid #c5d4dc;border-radius:12px;padding:14px;margin:12px 0;background:#fbfdff}.sms-card h4{margin:0 0 8px;font-size:18px}.sms-card .summary{margin:8px 0 12px;color:#26455c}.sms-card label{font-size:15px}.sms-card button{margin-top:10px}.sms-card button:disabled{opacity:.5;cursor:not-allowed}.sms-note{font-size:14px;color:#526573;line-height:1.5}.sms-preview{border-radius:8px;padding:10px;background:#edf7f0;margin-top:9px;font-size:16px;line-height:1.65;white-space:pre-line}.sms-status{font-weight:700;color:#09683d}.sms-warn{color:#9a472c}.sms-record-balance{font-size:20px;font-weight:800}@media(max-width:720px){main{grid-template-columns:1fr}} @media print{header,#controls,#actions{display:none}main{display:block;padding:0}section{padding:0}canvas{width:100%;max-height:95vh;object-fit:contain;border:0}}</style><style>
 .ajin-shortcuts{display:flex;gap:8px;overflow-x:auto;position:sticky;top:0;z-index:30;background:#e7edf3;border-bottom:1px solid #c3cfdb;padding:8px 12px;scrollbar-width:thin}
 .ajin-shortcuts a{flex:none;text-decoration:none;background:white;color:#153c5a;border:1px solid #bdccd8;border-radius:20px;padding:8px 13px;font-weight:650;font-size:14px}
 html{scroll-behavior:smooth}#cloud-box,#smsqueue,#balancepanel,#actions{scroll-margin-top:65px}
@@ -10,15 +10,15 @@ html{scroll-behavior:smooth}#cloud-box,#smsqueue,#balancepanel,#actions{scroll-m
 .cloud-status{white-space:pre-line;line-height:1.5;padding:10px;background:white;border-radius:8px;margin:10px 0;font-size:14px}
 .cloud-box button:disabled{opacity:.4}.cloud-help{color:#40586d;font-size:14px;line-height:1.6}
 @media(max-width:640px){.cloud-row{grid-template-columns:1fr}}
-</style><header><strong>아진가스 · 스마트 청구서 V4.1 · 웹앱</strong><div>검침 엑셀 → 고객별 청구서 → 공유</div></header><nav class="ajin-shortcuts" aria-label="빠른 메뉴"><a href="#controls">검침·청구</a><a href="#cloud-box">클라우드</a><a href="#smsqueue">입금 문자</a><a href="#balancepanel">잔액</a><a href="#actions">청구서 발송</a></nav><main><section id="controls"><label>체적 검침 엑셀 (.xlsx)</label><input id="file" type="file" accept=".xlsx"><label>검침 시트</label><select id="sheet"></select><label>거래처 검색</label><input id="search" placeholder="상호 검색"><select id="customer" size="5"></select><label>금액 단위 (원본 확인)</label><select id="unit"><option value="1000">천 원 × 1,000</option><option value="1">원 × 1</option></select><div class="pair"><div><label>작성일</label><input id="issued" type="date"></div><div><label>검침일</label><input id="reading" type="date"></div></div><label>청구 연월</label><input id="month" type="month"><label>거래처</label><input id="name"><div class="pair"><div><label>당월 검침</label><input id="cur" type="number" step="any"></div><div><label>전월 검침</label><input id="prev" type="number" step="any"></div><div><label>사용량</label><input id="usage" type="number" step="any"></div><div><label>단가 (원)</label><input id="rate" type="number" step="any"></div><div><label>이번 달 요금 (원)</label><input id="fee" type="number"></div><div><label>미납 요금 (원)</label><input id="arrears" type="number"></div></div><label>총 청구금액 (원)</label><input id="total" type="number"><button id="calc">검침값으로 다시 계산</button><p><small>엑셀의 저장된 청구금액을 우선 사용합니다. 재계산은 원 단위 반올림이며 원본 절사 규칙과 다를 수 있습니다.</small></p><div id="status"></div><hr><h3>수금 관리 (이 기기 저장)</h3><label>실제 납부 계좌번호 (확인 후 입력)</label><input id="account" inputmode="numeric" placeholder="전체 계좌번호"><label>납부기한</label><input id="due" type="date"><label>입금액 (원)</label><input id="payment" type="number" min="1"><button id="record">입금 확인 및 저장</button><hr><div class="cloud-box" id="cloud-box">
+</style><style>.remember-choice{display:flex;align-items:center;gap:9px;font-size:14px;margin:8px 0 12px;cursor:pointer}.remember-choice input{width:19px;height:19px;min-width:19px;padding:0;margin:0}</style><header><strong>아진가스 · 스마트 청구서 V4.2 · 웹앱</strong><div>검침 엑셀 → 고객별 청구서 → 공유</div></header><nav class="ajin-shortcuts" aria-label="빠른 메뉴"><a href="#controls">검침·청구</a><a href="#cloud-box">클라우드</a><a href="#smsqueue">입금 문자</a><a href="#balancepanel">잔액</a><a href="#actions">청구서 발송</a></nav><main><section id="controls"><label>체적 검침 엑셀 (.xlsx)</label><input id="file" type="file" accept=".xlsx"><label>검침 시트</label><select id="sheet"></select><label>거래처 검색</label><input id="search" placeholder="상호 검색"><select id="customer" size="5"></select><label>금액 단위 (원본 확인)</label><select id="unit"><option value="1000">천 원 × 1,000</option><option value="1">원 × 1</option></select><div class="pair"><div><label>작성일</label><input id="issued" type="date"></div><div><label>검침일</label><input id="reading" type="date"></div></div><label>청구 연월</label><input id="month" type="month"><label>거래처</label><input id="name"><div class="pair"><div><label>당월 검침</label><input id="cur" type="number" step="any"></div><div><label>전월 검침</label><input id="prev" type="number" step="any"></div><div><label>사용량</label><input id="usage" type="number" step="any"></div><div><label>단가 (원)</label><input id="rate" type="number" step="any"></div><div><label>이번 달 요금 (원)</label><input id="fee" type="number"></div><div><label>미납 요금 (원)</label><input id="arrears" type="number"></div></div><label>총 청구금액 (원)</label><input id="total" type="number"><button id="calc">검침값으로 다시 계산</button><p><small>엑셀의 저장된 청구금액을 우선 사용합니다. 재계산은 원 단위 반올림이며 원본 절사 규칙과 다를 수 있습니다.</small></p><div id="status"></div><hr><h3>수금 관리 (이 기기 저장)</h3><label>실제 납부 계좌번호 (확인 후 입력)</label><input id="account" inputmode="numeric" placeholder="전체 계좌번호"><label>납부기한</label><input id="due" type="date"><label>입금액 (원)</label><input id="payment" type="number" min="1"><button id="record">입금 확인 및 저장</button><hr><div class="cloud-box" id="cloud-box">
 <h3>☁ 클라우드 연결 · 선택 사항</h3>
 <p class="cloud-help">아진가스 Supabase 프로젝트 주소와 공개용 API 키를 입력했습니다. ① 서버 연결 검사를 먼저 누르세요. <b>관리자 이메일·비밀번호만 이 기기에서 입력하세요.</b> 이 페이지는 <b>수신 입금 후보</b>를 동기화합니다. 거래처를 직접 확인하기 전에는 잔액에 반영되지 않습니다.</p>
 <label for="cloud-url">Supabase 프로젝트 URL</label><input id="cloud-url" value="https://bekkkxzgbwinhvduxtgw.supabase.co" placeholder="https://xxxx.supabase.co" autocomplete="off">
 <label for="cloud-key">Publishable / anon 공개 API 키</label><input id="cloud-key" value="sb_publishable_PUU65axcNOO_EHJ-gCiLLg_WNDaKHhX" placeholder="sb_publishable_... 또는 anon JWT" autocomplete="off" spellcheck="false">
 <div class="cloud-row"><div><label for="cloud-email">관리자 이메일</label><input id="cloud-email" type="email" autocomplete="username"></div><div><label for="cloud-pass">로그인 비밀번호</label><input id="cloud-pass" type="password" autocomplete="current-password"></div></div>
-<div class="cloud-row"><button id="cloud-check" type="button">① 서버 연결 검사</button><button id="cloud-login" type="button">② 클라우드 로그인</button></div>
+<label class="remember-choice"><input id="cloud-remember" type="checkbox" checked>이 기기에서 로그인 유지 (공용 기기라면 체크 해제)</label><div class="cloud-row"><button id="cloud-check" type="button">① 서버 연결 검사</button><button id="cloud-login" type="button">② 클라우드 로그인</button></div>
 <p class="cloud-help">비밀번호 재설정은 <a href="./reset.html" rel="nofollow">비밀번호 복구 안내</a>를 이용하세요. 사이트 배포 전에는 이메일 재설정을 시도하지 마세요.</p>
-<div id="cloud-status" class="cloud-status" role="status">미연결 · 오프라인 입금 관리는 그대로 사용할 수 있습니다. 로그인 문제가 있으면 로컬 기능부터 사용하세요.</div>
+<div id="cloud-status" class="cloud-status" role="status">저장된 세션이 있으면 자동 로그인합니다. 최초 한 번만 로그인하세요.</div>
 <div class="cloud-row"><button id="cloud-refresh" type="button" disabled>입금 문자 새로 가져오기</button><button id="cloud-logout" type="button" disabled>연결 해제</button></div>
 <div class="cloud-row"><button id="cloud-sync" type="button" disabled>기기 ↔ 클라우드 안전 동기화 시작</button><button id="cloud-backup" type="button" disabled>안전 병합 백업</button></div><div class="cloud-row"><button id="cloud-restore" type="button" disabled>클라우드 장부 복원 (현재 장부 교체)</button></div>
 <p class="cloud-help">새 문자 자동 확인: 로그인 후 이 화면을 열어 둔 동안 약 20초 간격입니다. 수금 장부는 처음에 <b>안전 동기화 시작</b>을 누르면 중복 없이 병합되며, 이후 이 로그인 세션 동안 자동 확인합니다. 거래처 금액 충돌 시 동기화를 중단하고 이전 자료를 보호합니다. 비밀번호·관리자 키(service_role)는 소스나 공유파일에 넣지 마세요.</p>
@@ -252,11 +252,13 @@ $('csv').onclick=()=>exportCsv('아진가스_수금현황.csv',['거래처','청
   $('unit').addEventListener('change',()=>{if(records.length)render()});
   $('month').addEventListener('change',()=>{if(records.length)render()});
 })();
-</script><script src="./sync.js"></script><script>
+</script><script src="./sync.js"></script><script src="./auth-session.js"></script><script>
 (function(){
   'use strict';
   const el=id=>document.getElementById(id);
-  const state={url:'',key:'',token:'',refresh:'',poll:null,lastSms:'',busy:false};
+  const state={url:'',key:'',token:'',refresh:'',expiresAt:0,email:'',remember:true,poll:null,lastSms:'',busy:false};
+  const authStore=window.AjinCloudSession;
+  let refreshPromise=null;
   try{
     const conf=JSON.parse(localStorage.getItem('ajin-cloud-config-v1')||'{}');
     el('cloud-url').value=conf.url||'https://bekkkxzgbwinhvduxtgw.supabase.co';el('cloud-key').value=conf.key||'sb_publishable_PUU65axcNOO_EHJ-gCiLLg_WNDaKHhX';
@@ -265,7 +267,7 @@ $('csv').onclick=()=>exportCsv('아진가스_수금현황.csv',['거래처','청
   function allowed(){return /^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/i.test(el('cloud-url').value.trim());}
   function ready(value){for(const id of ['cloud-refresh','cloud-logout','cloud-backup','cloud-restore','cloud-sync'])el(id).disabled=!value;}
   function clearPoll(){if(state.poll){clearInterval(state.poll);state.poll=null;}}
-  function quit(){clearPoll();if(syncCtl)syncCtl.reset();optedIn=false;state.token='';state.refresh='';state.lastSms='';ready(false);notice('연결 해제 · 로컬 데이터는 유지됩니다.');}
+  function quit(){clearPoll();if(syncCtl)syncCtl.reset();optedIn=false;state.token='';state.refresh='';state.expiresAt=0;state.lastSms='';authStore?.clear();try{localStorage.removeItem('ajin-sync-enabled-v1');}catch(_){}ready(false);notice('로그아웃 완료 · 저장된 로그인 토큰을 삭제했습니다. 로컬 수금 장부는 유지됩니다.');}
   function errorText(j){return j?.msg||j?.error_description||j?.message||j?.error||j?.error_code||'알 수 없는 오류';}
   function loginError(err){
     const raw=String(err?.message||err||'알 수 없는 오류');
@@ -298,13 +300,50 @@ $('csv').onclick=()=>exportCsv('아진가스_수금현황.csv',['거래처','청
     const contentType=res.headers.get('content-type')||'';
     return contentType.includes('json')?res.json():res.text();
   }
+  function savedSession(){
+    return {url:state.url,key:state.key,accessToken:state.token,refreshToken:state.refresh,expiresAt:state.expiresAt,email:state.email};
+  }
+  function saveLogin(){
+    if(!state.remember){authStore?.clear();return false;}
+    return !!authStore?.save(savedSession());
+  }
   async function refreshAuth(){
-    const res=await fetch(state.url+'/auth/v1/token?grant_type=refresh_token',{
-      method:'POST',headers:{'apikey':state.key,'Content-Type':'application/json'},
-      body:JSON.stringify({refresh_token:state.refresh})
-    });
-    const j=await res.json();if(!res.ok||!j.access_token)throw Error('로그인 만료: 다시 로그인하세요. '+errorText(j));
-    state.token=j.access_token;state.refresh=j.refresh_token;
+    if(refreshPromise)return refreshPromise;
+    refreshPromise=(async()=>{
+      const work=async()=>{
+        // A second tab may already have rotated the one-time refresh token.
+        const latest=state.remember?authStore?.load():null;
+        if(latest&&latest.url===state.url&&latest.refreshToken!==state.refresh){
+          state.token=latest.accessToken;state.refresh=latest.refreshToken;state.expiresAt=latest.expiresAt;
+          if(latest.accessToken&&latest.expiresAt>Date.now()+45000)return;
+        }
+        const fresh=await authStore.renew(state.url,state.key,state.refresh);
+        state.token=fresh.accessToken;state.refresh=fresh.refreshToken;state.expiresAt=fresh.expiresAt;
+        saveLogin();
+      };
+      if(state.remember&&navigator.locks?.request)return navigator.locks.request('ajin-cloud-refresh-v42',work);
+      return work();
+    })();
+    try{return await refreshPromise}
+    catch(e){if(e.status===400||e.status===401)authStore?.clear();throw e}
+    finally{refreshPromise=null}
+  }
+  async function activateCloud(auto=false){
+    ready(true);
+    notice(auto?'이 기기에 저장된 로그인으로 자동 접속했습니다. 입금 문자를 확인 중…':'클라우드 인증 성공 · 입금 문자 확인 중…');
+    try{await cloudPull();}
+    catch(e){notice('로그인 성공, 입금 문자 조회 실패: '+e.message);}
+    clearPoll();
+    state.poll=setInterval(()=>{if(!document.hidden){cloudPull(true).catch(()=>{});if(optedIn&&syncCtl)syncCtl.sync(true).catch(()=>{});}},20000);
+    let resumeSync=false;
+    try{resumeSync=localStorage.getItem('ajin-sync-enabled-v1')==='1';}catch(_){}
+    if(resumeSync&&syncCtl){
+      optedIn=true;
+      const ok=await syncCtl.sync(true);
+      if(!ok)optedIn=false;
+    }
+    if(auto&&!el('cloud-status').textContent.includes('실패')&&!el('cloud-status').textContent.includes('중단'))
+      notice('자동 로그인 완료 · '+el('cloud-status').textContent);
   }
 
   let optedIn=false;
@@ -340,6 +379,7 @@ $('csv').onclick=()=>exportCsv('아진가스_수금현황.csv',['거래처','청
     if(!optedIn && !confirm('수금 내역을 기기와 클라우드에서 안전하게 합치고, 로그인된 동안 자동 동기화를 시작할까요?\n청구금액이 충돌하면 두 자료를 덮어쓰지 않고 중단합니다.'))return;
     const success=await syncCtl.sync(false);
     optedIn=!!success;
+    if(success)try{localStorage.setItem('ajin-sync-enabled-v1','1');}catch(_){}
   }
   el('cloud-sync').onclick=startLedgerSync;
   el('cloud-login').onclick=async()=>{
@@ -358,13 +398,15 @@ $('csv').onclick=()=>exportCsv('아진가스_수금현황.csv',['거래처','청
        let j;
        try{j=await res.json();}catch(_){const e=new Error('서버 응답이 JSON 형식이 아닙니다.');e.status=res.status;throw e;}
        if(!res.ok||!j.access_token){const e=new Error(errorText(j));e.status=res.status;throw e;}
-      state.token=j.access_token;state.refresh=j.refresh_token;el('cloud-pass').value='';
-       // Some Android content:// pages disallow localStorage; do not treat this as an auth failure.
-       try{localStorage.setItem('ajin-cloud-config-v1',JSON.stringify({url:state.url,key:state.key}));}catch(_){}
-      ready(true);notice('관리자 인증 성공 · 입금 문자 조회 중…');
-      try { await cloudPull(); }
-      catch(e) {notice('로그인은 성공했지만 입금 동기화 중 오류: '+e.message);}
-      clearPoll();state.poll=setInterval(()=>{if(!document.hidden){cloudPull(true).catch(()=>{});if(optedIn&&syncCtl)syncCtl.sync(true).catch(()=>{});}},20000);
+      if(!j.refresh_token)throw Error('로그인 응답에서 갱신 토큰을 받지 못했습니다.');
+      state.token=j.access_token;state.refresh=j.refresh_token;
+      state.expiresAt=j.expires_at?Number(j.expires_at)*1000:Date.now()+(Number(j.expires_in)||3600)*1000;
+      state.email=email;state.remember=el('cloud-remember').checked;
+      el('cloud-pass').value='';
+      try{localStorage.setItem('ajin-cloud-config-v1',JSON.stringify({url:state.url,key:state.key}));}catch(_){}
+      const remembered=saveLogin();
+      await activateCloud(false);
+      if(state.remember&&!remembered)notice('로그인 성공 · 브라우저 저장소가 차단되어 자동 로그인은 사용할 수 없습니다.');
     }catch(e){quit();notice(loginError(e)+'\n비밀번호는 채팅에 공유하지 마세요.');}
   };
   async function cloudPull(quiet=false){
@@ -399,7 +441,14 @@ $('csv').onclick=()=>exportCsv('아진가스_수금현황.csv',['거래처','청
     finally{state.busy=false;}
   }
   el('cloud-refresh').onclick=()=>cloudPull();
-  el('cloud-logout').onclick=quit;
+  el('cloud-logout').onclick=async()=>{
+    const url=state.url,key=state.key,token=state.token;
+    quit();
+    if(token&&url&&key){
+      try{await fetch(url+'/auth/v1/logout?scope=local',{method:'POST',headers:{apikey:key,Authorization:'Bearer '+token}})}
+      catch(_){/* Local session is already removed. */}
+    }
+  };
   el('cloud-backup').onclick=startLedgerSync;
   el('cloud-restore').onclick=async()=>{
     try{
@@ -413,5 +462,28 @@ $('csv').onclick=()=>exportCsv('아진가스_수금현황.csv',['거래처','청
       alert('클라우드 장부를 복원했습니다. 다시 엑셀을 열고 거래처를 확인하세요.');
     }catch(e){notice('복원 실패: '+e.message);}
   };
+  async function autoRestoreCloud(){
+    const previous=authStore?.load();
+    if(!previous)return;
+    state.url=previous.url;state.key=previous.key;
+    state.token=previous.accessToken;state.refresh=previous.refreshToken;
+    state.expiresAt=previous.expiresAt;state.email=previous.email;state.remember=true;
+    el('cloud-url').value=state.url;el('cloud-key').value=state.key;
+    el('cloud-email').value=state.email;el('cloud-remember').checked=true;
+    notice('저장된 로그인으로 자동 연결 중…');
+    try{
+      await refreshAuth();
+      await activateCloud(true);
+    }catch(e){
+      ready(false);state.token='';state.refresh='';
+      if(e.status===400||e.status===401||e.status===403){
+        authStore?.clear();
+        notice('저장된 로그인 유효기간이 끝났습니다. 다시 한 번 로그인해 주세요.');
+      }else{
+        notice('자동 로그인 일시 실패: '+loginError(e)+'\n인터넷 연결 후 페이지를 새로고침하면 다시 시도합니다.');
+      }
+    }
+  }
+  autoRestoreCloud();
 })();
 </script><script>if("serviceWorker" in navigator && location.protocol==="https:"){navigator.serviceWorker.register("./sw.js").catch(()=>{});}</script></html>
