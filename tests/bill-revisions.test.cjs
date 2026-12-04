@@ -1,0 +1,17 @@
+const assert=require('node:assert/strict');
+const vm=require('node:vm'),fs=require('node:fs');
+const context={window:{}};vm.runInNewContext(fs.readFileSync('bill-revisions.js','utf8'),context);
+const x=context.window.AjinBillRevisions;
+const key='2026-12|서울가스|11',bill={name:'서울가스',month:'2026-12',total:20000,due:'2026-12-20'};
+const rows=[{B:'서울가스',row:'11',I:'25'},{B:'기타',row:'12',I:'10'}];
+const changes=x.pending(rows,'2026-12',1000,{[key]:bill});
+assert.equal(changes.length,1);assert.equal(changes[0].newTotal,25000);
+const updated=x.apply({[key]:bill},changes,'2026-12-04T09:00:00Z');
+assert.equal(updated[key].total,25000);assert.equal(bill.total,20000);
+assert.equal(x.reconcile(updated[key],bill,key).total,25000,'confirmed Excel change should update stale cloud');
+assert.equal(x.reconcile(bill,updated[key],key).total,25000,'remote confirmed change wins stale device');
+const conflicting={...bill,total:28000,amountRevision:{from:20000,to:28000,at:'2026-12-04T10:00:00Z'}};
+assert.throws(()=>x.reconcile(updated[key],conflicting,key),/충돌/,'concurrent changed totals must stop');
+assert.throws(()=>x.reconcile({...bill,total:40000},bill,key),/충돌/,'unconfirmed differing totals must stop');
+assert.equal(x.pending([{B:'서울가스',row:'11',I:'NaN'}],'2026-12',1000,{[key]:bill}).length,0);
+console.log('Bill revisions: changed Excel, explicit approval, safe cloud reconciliation, conflict checks passed');
