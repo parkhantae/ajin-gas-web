@@ -23,6 +23,10 @@ jobs:
         run: |
           node --check payer-match.js
           node tests/payer-match.test.cjs
+      - name: Test safe opt-in automatic payment posting
+        run: |
+          node --check auto-pay.js
+          node tests/auto-pay.test.cjs
       - name: Test remembered login and rotating refresh token
         run: node tests/auth-session.test.cjs
       - name: Test payer display (including past SMS records)
