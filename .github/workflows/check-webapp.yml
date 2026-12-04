@@ -1,0 +1,52 @@
+name: Check AjinGas Web App
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  syntax:
+    name: JavaScript syntax
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check external JavaScript
+        run: node --check sync.js
+      - name: Check every embedded script in index.html
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+          import subprocess, sys
+
+          class Scripts(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.current = None
+                  self.found = []
+              def handle_starttag(self, tag, attrs):
+                  if tag == 'script' and not dict(attrs).get('src'):
+                      self.current = []
+              def handle_data(self, data):
+                  if self.current is not None:
+                      self.current.append(data)
+              def handle_endtag(self, tag):
+                  if tag == 'script' and self.current is not None:
+                      self.found.append(''.join(self.current))
+                      self.current = None
+
+          parser = Scripts()
+          parser.feed(Path('index.html').read_text(encoding='utf-8'))
+          if len(parser.found) < 3:
+              sys.exit('Expected embedded application scripts')
+          for n, script in enumerate(parser.found, 1):
+              path = Path(f'inline-check-{n}.js')
+              path.write_text(script, encoding='utf-8')
+              result = subprocess.run(['node', '--check', str(path)], capture_output=True, text=True)
+              path.unlink()
+              if result.returncode:
+                  sys.exit(f'Script {n} failed:\\n{result.stderr}')
+          print(f'Validated {len(parser.found)} inline scripts')
+          PY
