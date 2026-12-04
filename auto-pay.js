@@ -32,12 +32,12 @@
       return {reason:"기존 수동 확인 기록 부족 또는 동명이인"};
     const matches=Object.entries(book.bills||{}).filter(([key,b])=>{
       if(!b||norm(b.name)!==linkedNorm||!Number.isSafeInteger(Number(b.total))||Number(b.total)<0)return false;
-      const paid=payments.filter(p=>p.key===key).reduce((sum,p)=>sum+Number(p.amount),0);
+      const paid=payments.filter(p=>p.key===key&&!p.voided).reduce((sum,p)=>sum+Number(p.amount),0);
       return Number.isSafeInteger(paid)&&Number(b.total)>paid;
     });
     if(matches.length!==1)return {reason:matches.length?"미납 청구서가 여러 건":"유효한 미납 청구서 없음"};
     const [key,bill]=matches[0];
-    const paid=payments.filter(p=>p.key===key).reduce((sum,p)=>sum+Number(p.amount),0);
+    const paid=payments.filter(p=>p.key===key&&!p.voided).reduce((sum,p)=>sum+Number(p.amount),0);
     const balance=Number(bill.total)-paid;
     if(Number(r.amount)>balance)return {reason:"잔액 초과 입금은 직접 확인"};
     return {payment:{
