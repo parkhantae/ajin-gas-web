@@ -15,6 +15,10 @@ jobs:
         run: node --check sync.js
       - name: Check persistent cloud auth module
         run: node --check auth-session.js
+      - name: Check saved Excel workbook and worksheet restoration
+        run: |
+          node --check excel-cache.js
+          node tests/excel-cache.test.cjs
       - name: Check payer recommendation module and safety tests
         run: |
           node --check payer-match.js
