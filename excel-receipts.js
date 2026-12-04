@@ -26,7 +26,7 @@ function analyze({rows,month,unit,bills,payments,amountColumn,dateColumn}){
  if(!Array.isArray(rows)||!Array.isArray(payments)||!bills||typeof bills!=="object")throw Error("검침 또는 수금 장부가 비어 있습니다.");
  if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)||![1,1000].includes(unit))throw Error("청구월과 엑셀 금액 단위를 확인하세요.");
  if(!/^[A-Z]{1,2}$/.test(amountColumn||"")||!/^[A-Z]{1,2}$/.test(dateColumn||""))
-   throw Error("이 시트의 '수금금액'·'수금날짜' 열을 확인할 수 없습니다.");
+   throw Error("이 시트의 입금액(J열)·입금날짜(K열) 원본 헤더를 확인할 수 없습니다.");
  const candidates=[],warnings=[],matching=[];
  let rowsWithExcelPayments=0,claimTotal=0;
  for(const row of rows){
@@ -34,7 +34,7 @@ function analyze({rows,month,unit,bills,payments,amountColumn,dateColumn}){
    if(raw==null||String(raw).trim()==="")continue;
    const num=Number(String(raw).replace(/,/g,""));
    if(!Number.isFinite(num)||num<0||!Number.isSafeInteger(Math.round(num*unit))){
-      warnings.push("행 "+String(row?.row||"?")+": 수금금액이 숫자가 아닙니다.");continue;
+      warnings.push("행 "+String(row?.row||"?")+": 입금액이 숫자가 아닙니다.");continue;
    }
    const total=Math.round(num*unit);
    if(!total)continue;
@@ -44,17 +44,17 @@ function analyze({rows,month,unit,bills,payments,amountColumn,dateColumn}){
    const match=root.AjinMeterLedger?.resolve({rows,month,row,bills,payments});
    if(!match){warnings.push(display+": 수동 입금 연결 모듈 오류");continue;}
    const date=parseExcelDate(row[dateColumn]);
-   if(!date){warnings.push(display+": "+total.toLocaleString("ko-KR")+"원 수금 기록은 있으나 수금날짜가 없어 반영 보류");continue;}
+   if(!date){warnings.push(display+": "+total.toLocaleString("ko-KR")+"원 수금 기록은 있으나 입금날짜가 없어 반영 보류");continue;}
    const [billY,billM]=month.split("-").map(Number);
    const [paidY,paidM]=date.slice(0,7).split("-").map(Number);
    const monthsEarlier=(billY-paidY)*12+(billM-paidM);
    if(monthsEarlier>2){
-     warnings.push(display+": 엑셀 수금날짜 "+date+"가 "+month+" 청구분보다 오래되어 이전 청구분 입금인지 확인 필요");
+     warnings.push(display+": 엑셀 입금날짜 "+date+"가 "+month+" 청구분보다 오래되어 이전 청구분 입금인지 확인 필요");
      continue;
    }
    const paidDay=new Date(date.slice(0,10)+"T00:00:00Z").getTime();
    if(paidDay>Date.now()+86400000||monthsEarlier< -12){
-     warnings.push(display+": 수금날짜 "+date+"가 비정상적인 미래 날짜로 보여 반영 보류");
+     warnings.push(display+": 입금날짜 "+date+"가 비정상적인 미래 날짜로 보여 반영 보류");
      continue;
    }
    if(match.warning&&/여러 개|보류|중복 차감/.test(match.warning)){
@@ -78,7 +78,7 @@ function analyze({rows,month,unit,bills,payments,amountColumn,dateColumn}){
      billTotal=amount;
    }
    if(!int(Number(billTotal))||total>Number(billTotal)){
-     warnings.push(display+": 엑셀 수금금액이 청구액을 초과하여 보류합니다.");continue;
+     warnings.push(display+": 엑셀 입금액이 청구액을 초과하여 보류합니다.");continue;
    }
    const ref=sourceKey+"|"+date+"|"+total;
    const id="excel-meter:"+ref;
