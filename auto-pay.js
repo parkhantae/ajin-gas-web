@@ -26,7 +26,7 @@
     const linkedNorm=norm(linkedName);
     if(!linkedNorm)return {reason:"거래처 연결 없음"};
     // Require a past human-confirmed receipt from this payer to this customer.
-    const earlier=payments.filter(p=>!p.autoApplied && norm(payerOf(p))===payerNorm);
+    const earlier=payments.filter(p=>!p.autoApplied && !p.voided && norm(payerOf(p))===payerNorm);
     const seenCustomers=new Set(earlier.map(p=>norm(book.bills?.[p.key]?.name)).filter(Boolean));
     if(seenCustomers.size!==1||!seenCustomers.has(linkedNorm))
       return {reason:"기존 수동 확인 기록 부족 또는 동명이인"};
