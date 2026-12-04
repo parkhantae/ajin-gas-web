@@ -11,7 +11,7 @@ function resolve({rows,month,row,bills,payments}){
     throw Error("검침 거래처, 행 번호와 청구월을 확인하세요.");
   const sourceKey=month+"|"+raw+"|"+rowId;
   const exact=bills?.[sourceKey];
-  const activeRows=(rows||[]).filter(r=>String(r?.B??"").trim()===name);
+  const activeRows=(rows?.identityRows||rows||[]).filter(r=>String(r?.B??"").trim()===name);
   const candidateBills=Object.entries(bills||{}).filter(([k,b])=>
     b&&String(b.month||"")===month&&String(b.name||"").trim()===name&&validBill(b)
   );
