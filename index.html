@@ -128,8 +128,8 @@ $('csv').onclick=()=>exportCsv('아진가스_수금현황.csv',['거래처','청
             if(!b){preview.textContent='실제 거래처를 선택하세요. 문자만 수신하면 잔액이 차감되지 않습니다.';return;}
             const balance=b.total-paid(k)-Number(r.amount);
             preview.textContent='거래처: '+b.name+' / 청구월: '+b.month+
-              '\\n청구액: '+money(b.total)+' / 기존 입금: '+money(paid(k))+
-              '\\n이번 입금: -'+money(r.amount)+' / 처리 후 잔액: '+money(balance)+
+              '\n청구액: '+money(b.total)+' / 기존 입금: '+money(paid(k))+
+              '\n이번 입금: -'+money(r.amount)+' / 처리 후 잔액: '+money(balance)+
               (balance<0?' (초과 입금 · 반드시 확인)':'');
           }
           search.addEventListener('input',billOptions);
@@ -141,7 +141,7 @@ $('csv').onclick=()=>exportCsv('아진가스_수금현황.csv',['거래처','청
             if(db.payments.some(p=>p.signature===sig)){render();return alert('이미 처리한 입금 문자입니다.');}
             const after=b.total-paid(k)-Number(r.amount);
             const question=b.name+' / '+b.month+'에 '+money(r.amount)+' 입금을 등록합니까?'+
-              '\\n처리 후 잔액 '+money(after)+'\\n실제 은행 거래내역을 확인하세요.';
+              '\n처리 후 잔액 '+money(after)+'\n실제 은행 거래내역을 확인하세요.';
             if(!confirm(question))return;
             if(after<0&&!confirm('초과 입금이 발생합니다. 그래도 등록하시겠습니까?'))return;
             const aliasKey=norm(r.name),oldAlias=(db.payerMap||{})[aliasKey];
