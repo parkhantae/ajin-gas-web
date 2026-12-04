@@ -30,7 +30,10 @@
    if(row.F===""||row.F==null||!Number.isFinite(rate)||rate<0||!money(Math.round(rate))){
     warnings.push(name+" (행 "+rowId+"): 단가가 없어 이월 대상에서 제외");continue;
    }
-   const booked=bills[key];
+   const match=root.AjinMeterLedger?.resolve({rows,month:sourceMonth,row,bills,payments});
+   if(!match)throw Error("체적검침 수동 입금 연동 모듈을 읽지 못했습니다. 새로고침하세요.");
+   if(match.warning)warnings.push(name+" (행 "+rowId+"): "+match.warning);
+   const booked=match.bill;
    // Existing invoice keys are month|customer|source row; do not silently
    // match a different row or aggregate multiple same-name customers.
    let sourceTotal,source;
@@ -42,10 +45,8 @@
    }else{
     warnings.push(name+" (행 "+rowId+"): 11월 청구금액을 확인할 수 없어 이월 제외");continue;
    }
-   const allReceipts=payments.filter(p=>p?.key===key);
-   const receipts=allReceipts.filter(p=>!p.voided);
-   const received=receipts.reduce((sum,p)=>sum+Number(p.amount||0),0);
-   const paymentDetails=allReceipts.map(p=>({date:String(p.date||""),payer:String(p.payer||root.AjinPaymentMeta?.payerFor(p)||"미기록"),amount:Number(p.amount||0),voided:!!p.voided}));
+   const received=match.received;
+   const paymentDetails=match.paymentDetails;
    if(!money(received))throw Error(name+" 입금 기록의 금액을 확인하세요.");
    const remainder=sourceTotal-received;
    const targetKey=targetMonth+"|"+name+"|"+(items.length+2);
@@ -56,7 +57,7 @@
     if(money(excelTotal)&&excelTotal!==sourceTotal)
      warnings.push(name+" (행 "+rowId+"): 엑셀과 수금 장부의 11월 청구액이 다름 · 장부 기준으로 계산");
    }
-   items.push({sourceKey:key,targetKey,name,sourceMonth,targetMonth,previousReading:reading,
+   items.push({sourceKey:key,ledgerKey:match.ledgerKey,autoLinked:match.autoLinked,targetKey,name,sourceMonth,targetMonth,previousReading:reading,
     unitPrice:rate,sourceTotal,received,paymentDetails,arrears:Math.max(0,remainder),
     credit:Math.max(0,-remainder),source,existing:!!bills[targetKey]});
   }
