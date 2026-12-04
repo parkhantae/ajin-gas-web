@@ -41,3 +41,22 @@ const mixed=resolve({...args,bills:{...bills,[directKey]:{name,month,total:90000
 assert.equal(mixed.received,0,'Never combine two separate invoices automatically');
 assert.match(mixed.warning,/중복/);
 console.log('Meter ledger: manual entries linked only for unique customer/month, safe on ambiguous bills.');
+
+const filtered=[row];
+Object.defineProperty(filtered,'identityRows',{value:[row,{...row,row:'9',inactive:true}]});
+assert.equal(resolve({...args,rows:filtered}).autoLinked,false,'An inactive same-name row must not make a manual invoice falsely unique');
+const helper=fs.readFileSync('index.html','utf8').split('// V5.9: green worksheet background')[1].split('let excelOpenTicket=')[0].replace(/^[^\n]*\n/,'');
+const mock=(localName,attrs={},children=[])=>({localName,children,getAttribute:k=>attrs[k]??null,hasAttribute:k=>k in attrs});
+const tags=(node,name)=>{const out=[];for(const c of node.children||[]){if(c.localName===name)out.push(c);out.push(...tags(c,name));}return out;};
+const colorCtx={tags};vm.runInNewContext(helper,colorCtx);
+const fg=rgb=>mock('fill',{},[mock('patternFill',{patternType:'solid'},[mock('fgColor',{rgb})])]);
+const styleDoc=mock('styleSheet',{},[mock('fills',{},[fg('FFFFFFFF'),fg('FF00B050'),fg('FFFFFF00')]),mock('cellXfs',{},[mock('xf',{fillId:'0'}),mock('xf',{fillId:'1'}),mock('xf',{fillId:'2'})])]);
+const green=colorCtx.ajinGreenStyles(styleDoc,null);
+assert.equal(green.has(1),true);
+assert.equal(green.has(0),false);
+assert.equal(green.has(2),false);
+const cell=(r,s)=>mock('c',{r,s});
+assert.equal(colorCtx.ajinInactiveRow(mock('row',{},[cell('B57','1')]),green),true);
+assert.equal(colorCtx.ajinInactiveRow(mock('row',{},[cell('B56','0'),cell('G56','2')]),green),false);
+assert.equal(colorCtx.ajinInactiveRow(mock('row',{s:'1'},[]),green),true);
+console.log('Green fill exclusion and same-name inactive row safety PASS');
