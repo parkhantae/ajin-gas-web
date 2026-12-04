@@ -16,9 +16,10 @@
   if(!bills||typeof bills!=="object"||!Array.isArray(payments))throw Error("수금 장부를 읽을 수 없습니다.");
   const items=[],warnings=[],seen=new Set();
   for(const row of rows){
-   const name=String(row?.B||"").trim(),rowId=String(row?.row||"").trim();
+   const rawName=String(row?.B||"");
+   const name=rawName.trim(),rowId=String(row?.row||"").trim();
    if(!name||!/^\d+$/.test(rowId))continue;
-   const key=sourceMonth+"|"+name+"|"+rowId;
+   const key=sourceMonth+"|"+rawName+"|"+rowId;
    if(seen.has(key)){warnings.push(name+" (행 "+rowId+"): 중복 검침 행 제외");continue}
    seen.add(key);
    const reading=Number(row.C);
@@ -47,7 +48,7 @@
    const paymentDetails=allReceipts.map(p=>({date:String(p.date||""),payer:String(p.payer||root.AjinPaymentMeta?.payerFor(p)||"미기록"),amount:Number(p.amount||0),voided:!!p.voided}));
    if(!money(received))throw Error(name+" 입금 기록의 금액을 확인하세요.");
    const remainder=sourceTotal-received;
-   const targetKey=targetMonth+"|"+name+"|"+rowId;
+   const targetKey=targetMonth+"|"+name+"|"+(items.length+2);
    if(bills[targetKey])warnings.push(name+" (행 "+rowId+"): 다음 달 장부가 이미 등록됨 · 자동 덮어쓰기 없음");
    if(remainder<0)warnings.push(name+" (행 "+rowId+"): "+(-remainder).toLocaleString("ko-KR")+"원 초과입금 · 다음 달 자동 상계하지 않음");
    if(source==="장부"&&row.I!==""&&row.I!=null){
