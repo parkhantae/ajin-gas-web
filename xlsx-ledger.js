@@ -119,10 +119,10 @@
    if(!plan?.items?.length||!/^\d{4}-\d{2}$/.test(plan.targetMonth))throw Error("이월 자료를 확인하세요.");
    if(plan.items.length>30000)throw Error("검침 행이 너무 많습니다.");
    const [year,month]=plan.targetMonth.split("-").map(Number);
-   const head=["검침일","거래처","금월검침","전월검침","사용량","단가(원)","이번달 요금(원)","미납 요금(원)","총 청구금액(원)","전월 청구액(원)","전월 입금(원)","전월 청구서 키","주의사항"];
+   const head=["검침일","거래처","금월검침","전월검침","사용량","단가(원)","이번달 요금(원)","미납 요금(원)","총 청구금액(원)","전월 청구액(원)","전월 입금(원)","전월 청구서 키","주의사항","입금액(원)","입금날짜"];
    const dataRows=plan.items.map(x=>["",x.name,"",x.previousReading,"",x.unitPrice,"",x.arrears,"",x.sourceTotal,x.received,x.ledgerKey||x.sourceKey,
-     [x.source==="엑셀"?"입금 장부 미등록 · 엑셀 기준":"",x.autoLinked?"기존 수동 청구서와 연결됨":"",x.credit?"초과입금 · 별도 검토":"",x.existing?"다음 달 청구 이미 등록":""].filter(Boolean).join(" / ")]);
-   const data=worksheet(head,dataRows,[18,26,15,15,14,17,23,23,24,22,20,44,43],(i,j)=>{
+     [x.source==="엑셀"?"입금 장부 미등록 · 엑셀 기준":"",x.autoLinked?"기존 수동 청구서와 연결됨":"",x.credit?"초과입금 · 별도 검토":"",x.existing?"다음 달 청구 이미 등록":"",x.excelPending?"엑셀 입금 포함·장부 미확정":""].filter(Boolean).join(" / "),"",""]);
+   const data=worksheet(head,dataRows,[18,26,15,15,14,17,23,23,24,22,20,44,43,20,20],(i,j)=>{
      if(!i)return null;
      const n=i+1;
      if(j===4)return 'IF(C'+n+'="","",C'+n+'-D'+n+')';
@@ -136,7 +136,10 @@
      ["전월 검침 이월","전월 C열 → 새 달 D열"],
      ["새 달 검침","첫 시트 C열의 당월 검침값과 A열 검침일을 직접 작성하세요"],
      ["자동 수식","E열 사용량, G열 이번 달 요금, H열 전월 미수, I열 총 청구금액"],
-     ["기준 입금액","내보내기 시점의 입금 장부입니다. 새 입금이 반영되면 앱 이월 화면에서 최신 금액을 확인하고 다시 저장하세요."],
+     ["기준 입금액","내보내기 시점의 입금 장부와 검증된 엑셀 입금 차액을 포함한 초안입니다. 새 입금 반영 후 다시 저장하세요."],
+     ["엑셀 미확정 입금",String(plan.excelPendingCount||0)+"건 / "+String(plan.excelPendingTotal||0)+"원 · 장부에는 자동 등록하지 않습니다."],
+     ["엑셀 확인 오류",plan.excelReviewError||"없음"],
+     ...((plan.excelReviewWarnings||[]).map(w=>["입금 보류",w])),
      ["입금 일시 확인","전월입금내역 시트에는 11월 청구분에 연결된 실제 입금 날짜·시간을 은행 문자 또는 엑셀에서 확인한 날짜를 표시합니다."],
      ["입금월과 청구월","12월에 입금된 11월 요금도 11월 입금으로 반영합니다. 입금일은 12월 날짜 그대로 유지합니다."],
      ["입금액 수동 변경","K열 전월 입금액을 바꾸면 H열이 재계산됩니다. 단, 앱 입금 장부는 자동 변경되지 않습니다."],
@@ -147,7 +150,7 @@
    ],[33,110]);
    const receiptRows=plan.items.flatMap(item=>(item.paymentDetails||[]).map(p=>[
      item.name,item.sourceMonth,p.date,p.payer,Number(p.amount),
-     p.voided?"취소(미수금 계산 제외)":"입금 반영",item.ledgerKey||item.sourceKey
+     p.voided?"취소(미수금 계산 제외)":p.excelPending?"엑셀 포함·장부 미확정":"입금 반영",item.ledgerKey||item.sourceKey
    ]));
    if(receiptRows.length>50000)throw Error("입금 기록이 너무 많습니다.");
    const receipts=worksheet(["거래처","청구월","실제 입금일시","입금자","입금액(원)","처리 상태","전월 청구서 키"],
