@@ -15,17 +15,19 @@ function resolve({rows,month,row,bills,payments}){
   const candidateBills=Object.entries(bills||{}).filter(([k,b])=>
     b&&String(b.month||"")===month&&String(b.name||"").trim()===name&&validBill(b)
   );
+  const knownRowKeys=new Set(activeRows.map(r=>month+"|"+String(r.B??"")+"|"+String(r.row??"").trim()));
+  const unmatchedBills=candidateBills.filter(([k])=>!knownRowKeys.has(k));
   let ledgerKey=sourceKey,autoLinked=false,warning="";
-  if(!exact&&candidateBills.length){
-    if(activeRows.length===1&&candidateBills.length===1){
-      ledgerKey=candidateBills[0][0];
+  if(!exact&&unmatchedBills.length){
+    if(activeRows.length===1&&unmatchedBills.length===1){
+      ledgerKey=unmatchedBills[0][0];
       autoLinked=ledgerKey!==sourceKey;
       if(autoLinked)warning="등록된 수동 청구서와 검침 행을 거래처·청구월로 연결했습니다. 원본 장부 키는 그대로 유지합니다.";
     }else warning=activeRows.length!==1
       ?"같은 거래처의 검침 행이 여러 개여서 수동 입금 연결을 보류합니다."
       :"같은 거래처·청구월의 청구서가 여러 개여서 수동 입금 연결을 보류합니다.";
   }else if(exact&&candidateBills.length>1){
-    const extras=candidateBills.filter(([k])=>k!==sourceKey);
+    const extras=unmatchedBills;
     if(extras.length)warning="이 거래처·청구월에 별도 수동 청구서가 있습니다. 중복 차감 방지를 위해 다른 청구서의 입금은 자동 합산하지 않습니다.";
   }
   const bill=bills?.[ledgerKey];
