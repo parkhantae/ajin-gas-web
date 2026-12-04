@@ -51,7 +51,7 @@
  }
  function cell(value,c,r,header=false,formula=null){
   const ref=address(c,r),style=header?1:typeof value==="number"?2:0;
-  if(formula)return '<c r="'+ref+'" s="'+style+'"><f>'+xml(formula)+'</f><v>'+Number(value||0)+'</v></c>';
+  if(formula)return '<c r="'+ref+'" s="'+style+'"><f>'+xml(formula)+'</f><v>'+(value===""?"":Number(value||0))+'</v></c>';
   if(typeof value==="number"&&Number.isFinite(value))return '<c r="'+ref+'" s="'+style+'"><v>'+value+'</v></c>';
   return '<c r="'+ref+'" s="'+style+'" t="inlineStr"><is><t>'+xml(value)+'</t></is></c>';
  }
@@ -114,5 +114,50 @@
   };
   return zip(files);
  }
- root.AjinXlsxLedger={exportXlsx};
+
+ function exportCarryover(plan){
+   if(!plan?.items?.length||!/^\d{4}-\d{2}$/.test(plan.targetMonth))throw Error("이월 자료를 확인하세요.");
+   if(plan.items.length>30000)throw Error("검침 행이 너무 많습니다.");
+   const [year,month]=plan.targetMonth.split("-").map(Number);
+   const head=["검침일","거래처","금월검침","전월검침","사용량","단가(원)","이번달 요금(원)","미납 요금(원)","총 청구금액(원)","전월 청구액(원)","전월 수금(원)","전월 청구서 키","주의사항"];
+   const dataRows=plan.items.map(x=>["",x.name,"",x.previousReading,"",x.unitPrice,"",x.arrears,"",x.sourceTotal,x.received,x.sourceKey,
+     [x.source==="엑셀"?"수금 장부 미등록 · 엑셀 기준":"",x.credit?"초과입금 · 별도 검토":"",x.existing?"다음 달 청구 이미 등록":""].filter(Boolean).join(" / ")]);
+   const data=worksheet(head,dataRows,[18,26,15,15,14,17,23,23,24,22,20,44,43],(i,j)=>{
+     if(!i)return null;
+     const n=i+1;
+     if(j===4)return 'IF(C'+n+'="","",C'+n+'-D'+n+')';
+     if(j===6)return 'IF(E'+n+'="","",ROUND(E'+n+'*F'+n+',0))';
+     if(j===7)return 'MAX(0,J'+n+'-K'+n+')';
+     if(j===8)return 'IF(G'+n+'="","",G'+n+'+H'+n+')';
+     return null;
+   });
+   const guide=worksheet(["항목","설명"],[
+     ["전월",plan.sourceMonth],["새 청구월",plan.targetMonth],
+     ["전월 검침 이월","전월 C열 → 새 달 D열"],
+     ["새 달 검침","첫 시트 C열의 당월 검침값과 A열 검침일을 직접 작성하세요"],
+     ["자동 수식","E열 사용량, G열 이번 달 요금, H열 전월 미수, I열 총 청구금액"],
+     ["기준 수금액","내보내기 시점의 수금 장부입니다. 새 입금이 반영되면 다시 내보내세요."],
+     ["수금액 수동 변경","K열 전월 수금액을 바꾸면 H열이 재계산됩니다. 단, 앱 수금 장부는 자동 변경되지 않습니다."],
+     ["중복 차감 금지","11월 입금은 11월 잔액 계산에만 반영되며 12월 입금으로 중복 처리하면 안 됩니다."],
+     ["원본 안전","기존 검침 엑셀과 수금 장부는 변경하지 않습니다."],
+     ["12월 청구","새 검침을 입력한 뒤 이 엑셀을 웹앱에 다시 선택해 청구서를 확인하세요."],
+     ["검토 사항","장부 미등록, 초과입금, 이미 등록된 다음 달 청구서를 확인하세요."]
+   ],[33,110]);
+   const contentTypes='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>';
+   const relationships='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">';
+   return zip({
+    "[Content_Types].xml":contentTypes,
+    "_rels/.rels":relationships+'<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>',
+    "xl/workbook.xml":'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="'+year+'년 '+month+'월" sheetId="1" r:id="rId1"/><sheet name="이월안내" sheetId="2" r:id="rId2"/></sheets><calcPr fullCalcOnLoad="1"/></workbook>',
+    "xl/_rels/workbook.xml.rels":relationships+
+      '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>'+
+      '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/>'+
+      '<Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>',
+    "xl/styles.xml":styles,
+    "xl/worksheets/sheet1.xml":data,
+    "xl/worksheets/sheet2.xml":guide
+   });
+ }
+
+ root.AjinXlsxLedger={exportXlsx,exportCarryover};
 })(window);
