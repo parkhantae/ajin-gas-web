@@ -3,9 +3,11 @@
 갤럭시와 PC 브라우저에서 사용하는 정적 웹앱입니다. GitHub Pages를 통해 HTTPS로 서비스합니다.
 
 ## 배포
-1. [GitHub Pages 설정](https://github.com/parkhantae/ajin-gas-web/settings/pages)에서 **Build and deployment → Deploy from a branch**를 선택합니다.
-2. **main / (root)** 를 선택하고 **Save**를 누릅니다.
-3. 배포가 완료되면 https://parkhantae.github.io/ajin-gas-web/ 에서 접속합니다.
+- 코드, 모바일 설치 설정, 비밀번호 복구 페이지 및 **자동 배포 워크플로**는 저장소에 이미 등록되어 있습니다.
+- GitHub 관리자는 [Settings → Pages](https://github.com/parkhantae/ajin-gas-web/settings/pages)에서 최초 한 번 **Build and deployment → Source: GitHub Actions**를 선택해야 합니다.
+- 자동 배포가 작동하면 https://parkhantae.github.io/ajin-gas-web/ 에서 열립니다.
+- Pages 활성화 전에 발생한 워크플로 실패는 [Actions](https://github.com/parkhantae/ajin-gas-web/actions/workflows/deploy-pages.yml)에서 **Run workflow**로 재실행할 수 있습니다.
+- **중요:** 복구 이메일이 localhost로 이동하는 문제는 [Supabase Auth → URL Configuration](https://supabase.com/dashboard/project/bekkkxzgbwinhvduxtgw/auth/url-configuration)에서 Site URL을 해당 HTTPS 웹주소로, Redirect URLs에 `https://parkhantae.github.io/ajin-gas-web/reset.html`을 추가해야 해결됩니다. 실제 배포 전에는 복구 메일을 재발송하지 마세요.
 
 ## 운영 주의사항
 - 기존 아진가스 앱의 수금 자료는 새 웹주소로 자동 이전되지 않습니다. 기존 앱에서 **수금 자료 백업**을 먼저 받은 뒤, 새 웹앱에서 **백업 복원**을 하세요.
