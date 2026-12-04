@@ -3,6 +3,7 @@ const fs=require("node:fs");
 const vm=require("node:vm");
 const {TextEncoder}=require("node:util");
 const context={window:{},TextEncoder};
+vm.runInNewContext(fs.readFileSync("meter-ledger.js","utf8"),context);
 vm.runInNewContext(fs.readFileSync("monthly-carry.js","utf8"),context);
 vm.runInNewContext(fs.readFileSync("xlsx-ledger.js","utf8"),context);
 const rollover=context.window.AjinMonthlyCarryover;
