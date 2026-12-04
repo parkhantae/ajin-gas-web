@@ -1,0 +1,44 @@
+const assert=require('node:assert/strict');
+const vm=require('node:vm');
+const fs=require('node:fs');
+const src=fs.readFileSync('sync.js','utf8');
+const context={window:{},setTimeout,clearTimeout};
+vm.createContext(context);vm.runInContext(src,context);
+const bill={name:'Test',month:'2026-12',total:1000,due:''};
+const sms={key:'2026-12|Test|3',amount:100,date:'12/04 11:00',signature:'bank|event1'};
+const sms2={key:'2026-12|Test|3',amount:150,date:'12/04 12:00',signature:'bank|event2'};
+const clone=x=>JSON.parse(JSON.stringify(x));
+async function test(){
+ let local={bills:{a:clone(bill)},payments:[clone(sms),clone(sms2)],payerMap:{}};
+ let server={payload:{bills:{a:clone(bill)},payments:[clone(sms)],payerMap:{}},updated_at:'2026-12-04T05:03:54.851+00:00'};
+ let writes=0;
+ async function request(path,opts){
+  if(path.startsWith('/rest/v1/ajin_backup?select='))return [clone(server)];
+  if(path.startsWith('/rest/v1/ajin_backup?updated_at=eq.')){
+   const expected=decodeURIComponent(path.split('eq.')[1]);
+   if(expected!==server.updated_at)return [];
+   const payload=JSON.parse(opts.body);
+   server.payload=payload.payload;
+   server.updated_at=payload.updated_at;
+   writes++;
+   return [clone(server)];
+  }
+  throw Error('unknown path '+path);
+ }
+ const sync=context.window.AjinSync.attach({
+  request,notice:()=>{},isLoggedIn:()=>true,
+  read:()=>local,apply:merged=>(local=clone(merged),true)
+ });
+ assert.equal(await sync.sync(),true);
+ assert.equal(local.payments.length,2);
+ assert.equal(server.payload.payments.length,2);
+ assert.equal(writes,1);
+ assert.equal(await sync.sync(),true);
+ assert.equal(writes,1,'repeat sync must not rewrite server');
+ local.bills.a.total=2000;
+ assert.equal(await sync.sync(),false);
+ assert.equal(writes,1,'conflicting bills must not overwrite cloud');
+ assert.equal(server.payload.bills.a.total,1000);
+ console.log('PASS: payment merge, deduplication, idempotence, conflict protection');
+}
+test().catch(err=>{console.error(err);process.exit(1)});
