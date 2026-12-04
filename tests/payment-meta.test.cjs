@@ -1,0 +1,18 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const vm=require('node:vm');
+const scope={window:{}};
+vm.runInNewContext(fs.readFileSync('payment-meta.js','utf8'),scope);
+const payerFor=scope.window.AjinPaymentMeta.payerFor;
+assert.equal(payerFor({payer:'김철수',amount:3000,signature:'12/04 15:06|***4|3000|다른사람'}),'김철수');
+assert.equal(payerFor({amount:3000,signature:'12/04 15:06|***4|3000|홍길동'}),'홍길동');
+assert.equal(payerFor({amount:3000,signature:'12/04 15:06|***4|3000|회사|홍길동'}),'회사|홍길동');
+assert.equal(payerFor({amount:3000,signature:'12/04 15:06|***4|4000|홍길동'}),'');
+assert.equal(payerFor({amount:3000,signature:null}),'');
+assert.equal(payerFor({amount:3000,signature:'not-a-bank-signature|123|3000|홍길동'}),'');
+assert.equal(payerFor({payer:'  박지영  ',amount:1200}),'박지영');
+assert.equal(payerFor(null),'');
+const html=fs.readFileSync('index.html','utf8');
+assert.match(html,/src="\.\/payment-meta\.js"/);
+assert.match(html,/입금자/);
+console.log('8 payer metadata/legacy reconstruction checks passed');
