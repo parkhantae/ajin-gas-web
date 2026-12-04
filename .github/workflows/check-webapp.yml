@@ -23,6 +23,31 @@ jobs:
         run: |
           node --check payer-match.js
           node tests/payer-match.test.cjs
+      - name: Verify payment cancellation and restoration
+        run: |
+          node --check ledger-ops.js
+          node tests/ledger-ops.test.cjs
+      - name: Check editable XLSX export and ZIP integrity
+        run: |
+          node --check xlsx-ledger.js
+          node tests/xlsx-ledger.test.cjs
+          python3 - <<'PY'
+          from pathlib import Path
+          import zipfile, xml.etree.ElementTree as ET
+          path=Path("tests/generated-ledger-verification.xlsx")
+          with zipfile.ZipFile(path) as z:
+              assert z.testzip() is None, "ZIP CRC mismatch"
+              for n in ["[Content_Types].xml","xl/workbook.xml","xl/styles.xml","xl/worksheets/sheet1.xml","xl/worksheets/sheet2.xml"]:
+                  ET.fromstring(z.read(n))
+              cash=z.read("xl/worksheets/sheet1.xml").decode("utf-8")
+              detail=z.read("xl/worksheets/sheet2.xml").decode("utf-8")
+              assert '<v>70000</v>' in cash, "Canceled 10000 must not count in balance"
+              assert '<v>50000</v>' in cash
+              assert '삭제(잔액 제외)' in detail
+              assert '홍길동' in detail
+          path.unlink()
+          print("XLSX packaging, formulas and canceled payment exclusion verified")
+          PY
       - name: Test safe opt-in automatic payment posting
         run: |
           node --check auto-pay.js
