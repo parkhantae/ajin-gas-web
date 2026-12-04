@@ -2,6 +2,8 @@
 (function(){
 "use strict";
 function mergeBooks(local,remote){
+  const ops=window.AjinLedgerOps;
+  if(!ops)throw Error("입금 취소 동기화 모듈이 없습니다. 앱을 새로고침하세요.");
   const obj=x=>x&&typeof x==="object"&&!Array.isArray(x);
   if(!obj(local)||!obj(remote)||!obj(local.bills)||!obj(remote.bills)||!Array.isArray(local.payments)||!Array.isArray(remote.payments))throw Error("수금 장부 형식이 다릅니다. 기존 자료는 변경하지 않았습니다.");
   const bills={...remote.bills};
@@ -18,7 +20,7 @@ function mergeBooks(local,remote){
     if(payerMap[k]&&v&&payerMap[k]!==v)throw Error("입금자-거래처 연결 충돌: "+k);
     payerMap[k]=v||payerMap[k];
   }
-  const merged=[], identities=new Map(), remoteManual=new Map(), localManual=new Map();
+  const merged=[], identities=new Map(), remoteManual=new Map(), localManual=new Map(),remoteLegacyIndices=new Map();
   function paymentKey(p){
     if(!p||typeof p.key!=="string"||!Number.isSafeInteger(Number(p.amount))||Number(p.amount)<=0||!p.date)throw Error("입금 내역에 올바르지 않은 값이 있습니다.");
     if(p.signature)return "s:"+p.signature;
@@ -28,19 +30,32 @@ function mergeBooks(local,remote){
   function samePayment(a,b){return a.key===b.key&&Number(a.amount)===Number(b.amount)}
   for(const p of remote.payments){
     const k=paymentKey(p);
-    if(k.startsWith("legacy:"))remoteManual.set(k,(remoteManual.get(k)||0)+1);
-    else if(identities.has(k)){if(!samePayment(identities.get(k),p))throw Error("중복 입금 확인값에 다른 내역이 있습니다.");else continue}
-    else identities.set(k,p);
-    merged.push(p);
+    if(k.startsWith("legacy:")){
+      remoteManual.set(k,(remoteManual.get(k)||0)+1);
+      const indices=remoteLegacyIndices.get(k)||[];
+      indices.push(merged.length);remoteLegacyIndices.set(k,indices);
+      merged.push(p);
+    }else if(identities.has(k)){
+      const index=identities.get(k);
+      if(!samePayment(merged[index],p))throw Error("중복 입금 확인값에 다른 내역이 있습니다.");
+      merged[index]=ops.mergePayment(merged[index],p);
+    }else{identities.set(k,merged.length);merged.push(p)}
   }
   for(const p of local.payments){
     const k=paymentKey(p);
     if(k.startsWith("legacy:")){
       const n=(localManual.get(k)||0)+1;localManual.set(k,n);
       if(n>(remoteManual.get(k)||0))merged.push(p);
+      else{
+        const ix=(remoteLegacyIndices.get(k)||[])[n-1];
+        if(ix===undefined)throw Error("기존 입금 기록 비교에 실패했습니다.");
+        merged[ix]=ops.mergePayment(merged[ix],p);
+      }
     }else if(identities.has(k)){
-      if(!samePayment(identities.get(k),p))throw Error("같은 입금 문자에 다른 거래처/금액이 지정되어 있습니다.");
-    }else{identities.set(k,p);merged.push(p)}
+      const ix=identities.get(k);
+      if(!samePayment(merged[ix],p))throw Error("같은 입금 문자에 다른 거래처/금액이 지정되어 있습니다.");
+      merged[ix]=ops.mergePayment(merged[ix],p);
+    }else{identities.set(k,merged.length);merged.push(p)}
   }
   return {...remote,...local,bills,payments:merged,payerMap};
 }
