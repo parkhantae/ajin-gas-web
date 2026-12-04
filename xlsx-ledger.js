@@ -136,26 +136,37 @@
      ["전월 검침 이월","전월 C열 → 새 달 D열"],
      ["새 달 검침","첫 시트 C열의 당월 검침값과 A열 검침일을 직접 작성하세요"],
      ["자동 수식","E열 사용량, G열 이번 달 요금, H열 전월 미수, I열 총 청구금액"],
-     ["기준 수금액","내보내기 시점의 수금 장부입니다. 새 입금이 반영되면 다시 내보내세요."],
+     ["기준 수금액","내보내기 시점의 수금 장부입니다. 새 입금이 반영되면 앱 이월 화면에서 최신 금액을 확인하고 다시 저장하세요."],
+     ["입금 일시 확인","전월입금내역 시트에는 11월 청구분에 연결된 실제 입금 날짜·시간을 문자에서 받은 그대로 표시합니다."],
+     ["입금월과 청구월","12월에 입금된 11월 요금도 11월 수금으로 반영합니다. 입금일은 12월 날짜 그대로 유지합니다."],
      ["수금액 수동 변경","K열 전월 수금액을 바꾸면 H열이 재계산됩니다. 단, 앱 수금 장부는 자동 변경되지 않습니다."],
      ["중복 차감 금지","11월 입금은 11월 잔액 계산에만 반영되며 12월 입금으로 중복 처리하면 안 됩니다."],
      ["원본 안전","기존 검침 엑셀과 수금 장부는 변경하지 않습니다."],
      ["12월 청구","새 검침을 입력한 뒤 이 엑셀을 웹앱에 다시 선택해 청구서를 확인하세요."],
      ["검토 사항","장부 미등록, 초과입금, 이미 등록된 다음 달 청구서를 확인하세요."]
    ],[33,110]);
-   const contentTypes='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>';
+   const receiptRows=plan.items.flatMap(item=>(item.paymentDetails||[]).map(p=>[
+     item.name,item.sourceMonth,p.date,p.payer,Number(p.amount),
+     p.voided?"취소(미수금 계산 제외)":"수금 반영",item.sourceKey
+   ]));
+   if(receiptRows.length>50000)throw Error("입금 기록이 너무 많습니다.");
+   const receipts=worksheet(["거래처","청구월","실제 입금일시","입금자","입금액(원)","처리 상태","전월 청구서 키"],
+     receiptRows,[26,16,26,26,20,27,43]);
+   const contentTypes='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet3.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>';
    const relationships='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">';
    return zip({
     "[Content_Types].xml":contentTypes,
     "_rels/.rels":relationships+'<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>',
-    "xl/workbook.xml":'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="'+year+'년 '+month+'월" sheetId="1" r:id="rId1"/><sheet name="이월안내" sheetId="2" r:id="rId2"/></sheets><calcPr fullCalcOnLoad="1"/></workbook>',
+    "xl/workbook.xml":'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="'+year+'년 '+month+'월" sheetId="1" r:id="rId1"/><sheet name="이월안내" sheetId="2" r:id="rId2"/><sheet name="전월입금내역" sheetId="3" r:id="rId3"/></sheets><calcPr fullCalcOnLoad="1"/></workbook>',
     "xl/_rels/workbook.xml.rels":relationships+
       '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>'+
       '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/>'+
-      '<Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>',
+      '<Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet3.xml"/>'+
+      '<Relationship Id="rId4" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>',
     "xl/styles.xml":styles,
     "xl/worksheets/sheet1.xml":data,
-    "xl/worksheets/sheet2.xml":guide
+    "xl/worksheets/sheet2.xml":guide,
+    "xl/worksheets/sheet3.xml":receipts
    });
  }
 
