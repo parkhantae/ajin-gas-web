@@ -661,7 +661,47 @@ renderReceivables();
         el('smsimport').files=dt.files;el('smsimport').dispatchEvent(new Event('change',{bubbles:true}));
         state.lastSms=key;
       }
-      if(!quiet)notice('클라우드 연결됨 · 입금 후보 '+records.length+'건 확인'+(tooMany?' (최근 '+maxRecords+'건까지만 표시 · 이전 기록 추가 조회 기능 필요)':'')+'\n거래처를 확인한 뒤 입금 등록하세요. 후보 수신만으로 잔액은 줄어들지 않습니다.');
+      // Inspect only SMS IDs received after the user enabled auto-posting on THIS device.
+      // Missing cursor means baseline current messages, never replay historical entries.
+      const maxInboxId=records.reduce((max,r)=>Math.max(max,Number(r.id)||0),0);
+      state.lastInboxMaxId=maxInboxId;
+      if(autoActive()&&optedIn&&syncCtl&&window.AjinAutoPay){
+        const savedCursor=localStorage.getItem(AUTO_CURSOR);
+        const cursor=savedCursor===null?null:Number(savedCursor);
+        if(cursor===null||!Number.isSafeInteger(cursor)||cursor<0){
+          localStorage.setItem(AUTO_CURSOR,String(maxInboxId));
+          autoStatus.textContent='자동 반영 기준점을 기록했습니다. 이후 새 문자부터 자동 확인합니다.';
+        }else if(maxInboxId>cursor){
+          if(tooMany){
+            autoStatus.textContent='새 문자가 조회 한도를 초과했을 수 있어 자동 반영을 멈췄습니다. 직접 확인하세요.';
+          }else{
+            const incoming=records.filter(r=>Number(r.id)>cursor);
+            const syncOk=await syncCtl.sync(true);
+            if(syncOk&&autoActive()&&optedIn){
+              const result=window.AjinAutoPay.plan(incoming,db);
+              const oldCount=db.payments.length;
+              if(result.additions.length){
+                db.payments.push(...result.additions);
+                if(!persist()){
+                  db.payments.splice(oldCount);
+                  throw Error('자동 반영 중 기기 장부 저장에 실패했습니다. 자동 처리는 중단했습니다.');
+                }
+                refresh();
+              }
+              // Ambiguous entries remain available for manual review, never posted later silently.
+              localStorage.setItem(AUTO_CURSOR,String(maxInboxId));
+              if(incoming.length){
+                autoStatus.textContent='신규 입금 '+incoming.length+'건 · 자동 반영 '+result.additions.length+'건 / 수동 확인 '+result.skipped.length+'건 · '+new Date().toLocaleString('ko-KR');
+                const file=el('smsimport');
+                if(file?.files?.length)file.dispatchEvent(new Event('change'));
+              }
+            }else{
+              autoStatus.textContent='장부 동기화 확인이 필요해 신규 입금 자동 반영을 보류했습니다.';
+            }
+          }
+        }
+      }
+      if(!quiet)notice('클라우드 연결됨 · 입금 후보 '+records.length+'건 확인'+(tooMany?' (최근 '+maxRecords+'건까지만 표시 · 이전 기록 추가 조회 기능 필요)':'')+'\n자동 반영을 켜면 검증된 신규 입금만 처리합니다. 보류된 입금은 거래처 확인 후 직접 등록하세요.');
     }catch(e){notice('입금 후보 불러오기 실패: '+e.message);}
     finally{state.busy=false;}
   }
