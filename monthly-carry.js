@@ -65,5 +65,21 @@
   return {sourceMonth,targetMonth,items,warnings,receivables:items.reduce((sum,x)=>sum+x.arrears,0),
    received:items.reduce((sum,x)=>sum+x.received,0)};
  }
- root.AjinMonthlyCarryover={nextMonth,build};
+ // Read-only draft: use the exact same validated Excel deltas in preview and export.
+ function withExcelDeposits(plan,pending){
+  const candidates=new Map((pending?.candidates||[]).map(c=>[c.sourceKey,c]));
+  const items=plan.items.map(item=>{
+   const c=candidates.get(item.sourceKey);
+   if(!c||c.ledgerKey!==item.ledgerKey||!money(c.amount)||c.amount===0||
+      c.alreadyReceived!==item.received||c.billTotal!==item.sourceTotal||c.amount>item.arrears)return {...item};
+   const received=item.received+c.amount;
+   return {...item,received,arrears:item.sourceTotal-received,excelPending:c.amount,
+    paymentDetails:[...item.paymentDetails,{date:c.date,amount:c.amount,payer:"미기록",excelPending:true}]};
+  });
+  const included=items.filter(i=>i.excelPending).length;
+  return {...plan,items,received:items.reduce((s,i)=>s+i.received,0),receivables:items.reduce((s,i)=>s+i.arrears,0),
+   excelPendingCount:included,excelPendingTotal:items.reduce((s,i)=>s+(i.excelPending||0),0),
+   excelReviewError:pending?.error||"",excelReviewWarnings:[...(pending?.warnings||[]),...(included<candidates.size?["일부 엑셀 입금은 청구금액 또는 검침 행 불일치로 초안에서 제외했습니다."]:[])]};
+ }
+ root.AjinMonthlyCarryover={nextMonth,build,withExcelDeposits};
 })(window);
