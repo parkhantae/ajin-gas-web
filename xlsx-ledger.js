@@ -120,8 +120,8 @@
    if(plan.items.length>30000)throw Error("검침 행이 너무 많습니다.");
    const [year,month]=plan.targetMonth.split("-").map(Number);
    const head=["검침일","거래처","금월검침","전월검침","사용량","단가(원)","이번달 요금(원)","미납 요금(원)","총 청구금액(원)","전월 청구액(원)","전월 수금(원)","전월 청구서 키","주의사항"];
-   const dataRows=plan.items.map(x=>["",x.name,"",x.previousReading,"",x.unitPrice,"",x.arrears,"",x.sourceTotal,x.received,x.sourceKey,
-     [x.source==="엑셀"?"수금 장부 미등록 · 엑셀 기준":"",x.credit?"초과입금 · 별도 검토":"",x.existing?"다음 달 청구 이미 등록":""].filter(Boolean).join(" / ")]);
+   const dataRows=plan.items.map(x=>["",x.name,"",x.previousReading,"",x.unitPrice,"",x.arrears,"",x.sourceTotal,x.received,x.ledgerKey||x.sourceKey,
+     [x.source==="엑셀"?"수금 장부 미등록 · 엑셀 기준":"",x.autoLinked?"기존 수동 청구서와 연결됨":"",x.credit?"초과입금 · 별도 검토":"",x.existing?"다음 달 청구 이미 등록":""].filter(Boolean).join(" / ")]);
    const data=worksheet(head,dataRows,[18,26,15,15,14,17,23,23,24,22,20,44,43],(i,j)=>{
      if(!i)return null;
      const n=i+1;
@@ -147,7 +147,7 @@
    ],[33,110]);
    const receiptRows=plan.items.flatMap(item=>(item.paymentDetails||[]).map(p=>[
      item.name,item.sourceMonth,p.date,p.payer,Number(p.amount),
-     p.voided?"취소(미수금 계산 제외)":"수금 반영",item.sourceKey
+     p.voided?"취소(미수금 계산 제외)":"수금 반영",item.ledgerKey||item.sourceKey
    ]));
    if(receiptRows.length>50000)throw Error("입금 기록이 너무 많습니다.");
    const receipts=worksheet(["거래처","청구월","실제 입금일시","입금자","입금액(원)","처리 상태","전월 청구서 키"],
