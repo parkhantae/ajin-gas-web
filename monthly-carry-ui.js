@@ -28,6 +28,7 @@ function render(){
     const plan=context();
     lastSignature=JSON.stringify([plan.sourceMonth,plan.received,plan.items.length]);
     const pending=pendingExcelReceipts();
+    const pendingBySource=new Map((pending?.candidates||[]).map(p=>[p.sourceKey,p.amount]));
     box.textContent=plan.sourceMonth+" 검침 "+plan.items.length+"건 → "+plan.targetMonth+" 초안\n"+
       "전월 청구분 입금 합계 "+money(plan.received)+" / 이월할 미수금 "+money(plan.receivables)+
       "\n입금 등록·취소·장부 동기화 후 이 계산은 자동 갱신됩니다."+
@@ -44,8 +45,11 @@ function render(){
       const tr=document.createElement("tr");
       const dates=(item.paymentDetails||[]).filter(p=>!p.voided)
          .map(p=>p.date+" "+money(p.amount)).join(" / ");
-      for(const value of [item.name,String(item.previousReading),money(item.received),
-        money(item.arrears),dates||"입금 없음"]){
+      const waiting=pendingBySource.get(item.sourceKey)||0;
+      const receivedText=money(item.received)+(waiting?" · 엑셀 미반영 "+money(waiting):"");
+      const carryText=money(item.arrears)+(waiting?" · 반영 후 예상 "+money(Math.max(0,item.arrears-waiting)):"");
+      for(const value of [item.name,String(item.previousReading),receivedText,
+        carryText,dates||(waiting?"엑셀 수금날짜 확인 중":"입금 없음")]){
         const cell=document.createElement("td");cell.textContent=value;tr.append(cell);
       }
       body.append(tr);
