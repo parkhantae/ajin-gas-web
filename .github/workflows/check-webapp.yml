@@ -48,6 +48,12 @@ jobs:
           path.unlink()
           print("XLSX packaging, formulas and canceled payment exclusion verified")
           PY
+      - name: Test edited original Excel detection and reviewed invoice changes
+        run: |
+          node --check original-file.js
+          node --check bill-revisions.js
+          node tests/original-file.test.cjs
+          node tests/bill-revisions.test.cjs
       - name: Test private Excel automatic sharing and conflict protection
         run: |
           node --check excel-cloud.js
