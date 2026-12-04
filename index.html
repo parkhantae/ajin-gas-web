@@ -94,7 +94,7 @@ $('csv').onclick=()=>exportCsv('아진가스_수금현황.csv',['거래처','청
         card.appendChild(warn);out.appendChild(card);return;
       }
       const label=document.createElement('label');label.textContent='실제 입금 거래처 검색';card.appendChild(label);
-      const search=document.createElement('input');search.placeholder='상호 또는 고객 이름 입력 (예: 양양식당)';search.setAttribute('aria-label','거래처 검색');card.appendChild(search);
+      const search=document.createElement('input');search.placeholder='상호 또는 고객 이름 입력 (예: 거래처명)';search.setAttribute('aria-label','거래처 검색');card.appendChild(search);
       const select=document.createElement('select');select.setAttribute('aria-label','등록할 거래처 선택');card.appendChild(select);
       const preview=document.createElement('div');preview.className='sms-preview';preview.textContent='거래처를 선택하면 입금 반영 후 잔액을 보여줍니다.';card.appendChild(preview);
       const btn=document.createElement('button');btn.textContent='이 거래처에 '+money(r.amount)+' 입금 반영';btn.disabled=true;card.appendChild(btn);
