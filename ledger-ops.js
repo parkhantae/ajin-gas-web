@@ -15,6 +15,8 @@
    // An equal timestamp conflict conservatively prefers a deletion.
    const chosen=l>r?local:l<r?remote:
       (Boolean(local.voided)&&!Boolean(remote.voided)?local:remote);
+   // Leave legacy, untouched receipts unchanged to avoid needless cloud writes.
+   if(!r&&!l&&!remote.voided&&!local.voided)return {...remote,...local};
    return {...remote,...local,voided:!!chosen.voided,statusAt:chosen.statusAt||null,
      voidReason:chosen.voided?(chosen.voidReason||"사용자 취소"):null};
  }
