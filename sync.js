@@ -5,7 +5,7 @@ function mergeBooks(local,remote){
   const ops=window.AjinLedgerOps;
   if(!ops)throw Error("입금 취소 동기화 모듈이 없습니다. 앱을 새로고침하세요.");
   const obj=x=>x&&typeof x==="object"&&!Array.isArray(x);
-  if(!obj(local)||!obj(remote)||!obj(local.bills)||!obj(remote.bills)||!Array.isArray(local.payments)||!Array.isArray(remote.payments))throw Error("수금 장부 형식이 다릅니다. 기존 자료는 변경하지 않았습니다.");
+  if(!obj(local)||!obj(remote)||!obj(local.bills)||!obj(remote.bills)||!Array.isArray(local.payments)||!Array.isArray(remote.payments))throw Error("입금 장부 형식이 다릅니다. 기존 자료는 변경하지 않았습니다.");
   const bills={...remote.bills};
   for(const [k,b] of Object.entries(local.bills)){
     if(!obj(b))throw Error("거래처 청구 정보가 올바르지 않습니다.");
@@ -117,7 +117,7 @@ window.AjinSync={
     }catch(e){
       enabled=false;
       report('error',{message:String(e.message||e)});
-      notice("수금 동기화 중단 · "+String(e.message||e)+"\n기기와 서버의 기존 장부는 자동 교체하지 않았습니다. 수금 자료 백업 후 충돌 내용을 확인하세요.");
+      notice("입금 동기화 중단 · "+String(e.message||e)+"\n기기와 서버의 기존 장부는 자동 교체하지 않았습니다. 입금 자료 백업 후 충돌 내용을 확인하세요.");
       return false;
     }finally{
       running=false;
