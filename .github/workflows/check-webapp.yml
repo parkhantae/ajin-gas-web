@@ -48,6 +48,12 @@ jobs:
           path.unlink()
           print("XLSX packaging, formulas and canceled payment exclusion verified")
           PY
+      - name: Test private Excel automatic sharing and conflict protection
+        run: |
+          node --check excel-cloud.js
+          node --check excel-cloud-sync.js
+          node tests/excel-cloud.test.cjs
+          node tests/excel-cloud-sync.test.cjs
       - name: Test safe opt-in automatic payment posting
         run: |
           node --check auto-pay.js
