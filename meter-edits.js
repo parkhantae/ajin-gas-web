@@ -24,11 +24,12 @@ function build(raw,current,month,receipt,unit,values,prior,at){
  const num=(v,label,integer=false)=>{if(String(v??"").trim()===""||!Number.isFinite(Number(v))||Number(v)<0||(integer&&!Number.isSafeInteger(Number(v))))throw Error(label+"을 확인하세요.");return Number(v);};
  const cur=num(values.cur,"당월 검침"),prev=num(values.prev,"전월 검침"),rate=num(values.rate,"단가"),arrears=num(values.arrears,"미납 요금",true);
  if(cur<prev)throw Error("당월 검침이 전월보다 작습니다. 계량기 교체 등은 원본 확인 후 처리하세요.");
- const usage=Math.round((cur-prev)*1e8)/1e8,fee=Math.round(usage*rate),total=fee+arrears;
+ const changed=cur!==Number(current.C)||prev!==Number(current.D)||rate!==Number(current.F)*unit||arrears!==Number(current.H)*unit;
+ const usage=changed?Math.round((cur-prev)*1e8)/1e8:Number(current.E),fee=changed?Math.round(usage*rate):Math.round(Number(current.G)*unit),total=changed?fee+arrears:Math.round(Number(current.I)*unit);
  if(!Number.isSafeInteger(fee)||!Number.isSafeInteger(total))throw Error("청구금액을 확인하세요.");
  const base=snapshot(raw,receipt),before=snapshot(current,receipt);
  if(prior&&!same(base,prior.base)&&!same(base,prior.values))throw Error("원본 엑셀과 기존 앱 수정이 달라 자동 덮어쓰지 않습니다.");
- const next={...before,A:values.reading||"",C:String(cur),D:String(prev),E:String(usage),F:String(rate/unit),G:String(fee/unit),H:String(arrears/unit),I:String(total/unit)};
+ const next={...before,A:values.reading||"",...(changed?{C:String(cur),D:String(prev),E:String(usage),F:String(rate/unit),G:String(fee/unit),H:String(arrears/unit),I:String(total/unit)}:{})};
  if(receipt.amountColumn&&receipt.dateColumn){
   const a=String(values.receiptAmount??"").trim();next._receiptAmount=a===""?"":String(num(a,"입금액",true)/unit);
   next._receiptDate=values.receiptDate||"";
