@@ -23,6 +23,18 @@ jobs:
     steps:
       - name: Checkout website
         uses: actions/checkout@v4
+      - name: Generate Android installation PNG icons
+        run: |
+          if command -v rsvg-convert >/dev/null 2>&1; then
+            rsvg-convert -w 192 -h 192 icon.svg -o icon-192.png
+            rsvg-convert -w 512 -h 512 icon.svg -o icon-512.png
+          else
+            sudo apt-get update -qq
+            sudo apt-get install -y librsvg2-bin
+            rsvg-convert -w 192 -h 192 icon.svg -o icon-192.png
+            rsvg-convert -w 512 -h 512 icon.svg -o icon-512.png
+          fi
+          file icon-192.png icon-512.png
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
       - name: Upload static website
