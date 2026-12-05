@@ -3,6 +3,7 @@
 (function(root){
 "use strict";
 const DB="ajin-original-file-v1",STORE="handles",KEY="original";
+let sessionEntry=null;
 function available(){return typeof root.showOpenFilePicker==="function"&&!!root.indexedDB}
 async function open(){
  if(!root.indexedDB)throw Error("이 브라우저에서는 원본 엑셀 파일 연결이 지원되지 않습니다.");
@@ -29,14 +30,13 @@ async function tx(mode,callback){
   }catch(e){fail(e)}
  });
 }
-async function read(){return (await tx("readonly",store=>store.get(KEY)))||null}
-async function remember(handle,file){
+async function read(){return sessionEntry||(await tx("readonly",store=>store.get(KEY)))||null}
+async function remember(handle,file,directory=null){
  if(!handle||handle.kind!=="file"||!file||!file.name?.toLowerCase().endsWith(".xlsx"))throw Error("원본 XLSX 파일을 선택하세요.");
- await tx("readwrite",store=>store.put({id:KEY,handle,name:file.name,
-  size:file.size,lastModified:file.lastModified}));
- return true;
+ sessionEntry={id:KEY,handle,directory,name:file.name,size:file.size,lastModified:file.lastModified};
+ try{await tx("readwrite",store=>store.put(sessionEntry));return true}catch(e){return false}
 }
-async function forget(){await tx("readwrite",store=>store.delete(KEY));return true}
+async function forget(){sessionEntry=null;await tx("readwrite",store=>store.delete(KEY));return true}
 async function choose(){
  if(!available())throw Error("이 브라우저에서는 원본 자동 연결이 지원되지 않습니다. 최신 Chrome에서 원본 파일 연결을 시도하거나 수정된 엑셀을 다시 선택하세요.");
  const handles=await root.showOpenFilePicker({
@@ -49,21 +49,29 @@ async function choose(){
  if(!file.name.toLowerCase().endsWith(".xlsx"))throw Error(".xlsx 파일만 연결할 수 있습니다.");
  return {handle,file};
 }
+async function chooseDirectory(){
+ if(typeof root.showDirectoryPicker!=="function")throw Error("이 브라우저는 폴더 연결을 지원하지 않습니다.");
+ const directory=await root.showDirectoryPicker({mode:"read"}),files=[];
+ for await(const [name,handle] of directory.entries())if(handle.kind==="file"&&/\.xlsx$/i.test(name)&&!name.startsWith("~$"))files.push({name,handle});
+ return {directory,files};
+}
 async function snapshot(entry,{force=false,interactive=false}={}){
  if(!entry)return {status:"absent"};
- if(!entry.handle?.getFile)return {status:"unsupported"};
- let permission=typeof entry.handle.queryPermission==="function"?"prompt":"granted";
- if(typeof entry.handle.queryPermission==="function"){
-  permission=await entry.handle.queryPermission({mode:"read"});
-  if(permission!=="granted"&&interactive&&typeof entry.handle.requestPermission==="function"){
-    permission=await entry.handle.requestPermission({mode:"read"});
+ if(!entry.handle?.getFile&&!entry.directory)return {status:"unsupported"};
+ const permissionHandle=entry.directory||entry.handle;
+ let permission=typeof permissionHandle.queryPermission==="function"?"prompt":"granted";
+ if(typeof permissionHandle.queryPermission==="function"){
+  permission=await permissionHandle.queryPermission({mode:"read"});
+  if(permission!=="granted"&&interactive&&typeof permissionHandle.requestPermission==="function"){
+    permission=await permissionHandle.requestPermission({mode:"read"});
   }
  }
  if(permission!=="granted")return {status:"permission"};
- const file=await entry.handle.getFile();
+ const handle=entry.directory?await entry.directory.getFileHandle(entry.name):entry.handle;
+ const file=await handle.getFile();
  if(!file.name.toLowerCase().endsWith(".xlsx"))return {status:"unsupported"};
  if(!force&&file.size===entry.size&&file.lastModified===entry.lastModified)return {status:"unchanged"};
- return {status:"changed",file,handle:entry.handle};
+ return {status:"changed",file,handle,directory:entry.directory||null};
 }
-root.AjinOriginalFile={available,choose,read,remember,forget,snapshot};
+root.AjinOriginalFile={available,choose,chooseDirectory,read,remember,forget,snapshot};
 })(window);
