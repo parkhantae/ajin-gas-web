@@ -63,7 +63,12 @@ function mergeBooks(local,remote){
       merged[ix]=ops.mergePayment(merged[ix],p);
     }else{identities.set(k,merged.length);merged.push(p)}
   }
-  return {...remote,...local,bills,payments:merged,payerMap};
+  const other=window.AjinOtherReceipts;
+  if(!other&&(local.otherPayers||remote.otherPayers||local.otherReceipts||remote.otherReceipts))throw Error("별도 입금 동기화 모듈이 없습니다. 새로고침하세요.");
+  const otherPayers=other?.mergeMap(remote.otherPayers,local.otherPayers);
+  const otherReceipts=other?.mergeReceipts(remote.otherReceipts,local.otherReceipts);
+  if(otherReceipts&&merged.some(p=>p.signature&&Object.prototype.hasOwnProperty.call(otherReceipts,p.signature)))throw Error("같은 입금 문자가 검침 장부와 별도 입금에 동시에 등록되어 있습니다. 확인하세요.");
+  return {...remote,...local,bills,payments:merged,payerMap,...(otherPayers&&(local.otherPayers||remote.otherPayers)?{otherPayers}:{}),...(otherReceipts&&(local.otherReceipts||remote.otherReceipts)?{otherReceipts}:{})};
 }
 const stable=x=>JSON.stringify(x,(_,v)=>v&&typeof v==="object"&&!Array.isArray(v)?Object.fromEntries(Object.entries(v).sort(([a],[b])=>a.localeCompare(b))):v);
 window.AjinSync={
