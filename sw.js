@@ -1,5 +1,5 @@
-const CACHE='ajin-app-v66-cloud-pull';
-const SHELL=['./index.html','./sync.js','./auth-session.js','./payer-match.js','./other-receipts.js','./payment-meta.js','./excel-cache.js','./auto-pay.js','./ledger-ops.js','./meter-ledger.js','./excel-receipts.js','./excel-receipts-ui.js','./xlsx-ledger.js','./monthly-carry.js','./monthly-carry-ui.js','./excel-cloud.js','./excel-cloud-sync.js','./original-file.js','./bill-revisions.js','./meter-edits.js','./external-excel.js','./manifest.webmanifest','./icon.svg'];
+const CACHE='ajin-app-v67-install';
+const SHELL=['./index.html','./sync.js','./auth-session.js','./payer-match.js','./other-receipts.js','./payment-meta.js','./excel-cache.js','./auto-pay.js','./ledger-ops.js','./meter-ledger.js','./excel-receipts.js','./excel-receipts-ui.js','./xlsx-ledger.js','./monthly-carry.js','./monthly-carry-ui.js','./excel-cloud.js','./excel-cloud-sync.js','./original-file.js','./bill-revisions.js','./meter-edits.js','./external-excel.js','./manifest.webmanifest','./icon.svg','./icon-192.png','./icon-512.png'];
 self.addEventListener('install',event=>{
   event.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()));
 });
@@ -13,5 +13,5 @@ self.addEventListener('fetch',event=>{
   // HTML/network always wins; old cached HTML is only used when offline.
   const req=url.pathname.endsWith('/index.html')||url.pathname===new URL('./',self.registration.scope).pathname
     ?new Request(event.request,{cache:'no-store'}):event.request;
-  event.respondWith(fetch(req).catch(()=>caches.match(event.request)));
+  event.respondWith(fetch(req).catch(()=>caches.match(event.request,{ignoreSearch:true})));
 });
