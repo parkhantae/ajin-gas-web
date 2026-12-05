@@ -38,7 +38,7 @@ async function remember(handle,file){
 }
 async function forget(){await tx("readwrite",store=>store.delete(KEY));return true}
 async function choose(){
- if(!available())throw Error("이 브라우저에서는 원본 자동 연결이 지원되지 않습니다. 수정된 엑셀을 다시 선택하세요.");
+ if(!available())throw Error("이 브라우저에서는 원본 자동 연결이 지원되지 않습니다. 최신 Chrome에서 원본 파일 연결을 시도하거나 수정된 엑셀을 다시 선택하세요.");
  const handles=await root.showOpenFilePicker({
   multiple:false,
   types:[{description:"엑셀 통합문서 (.xlsx)",accept:{"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":[".xlsx"]}}],
@@ -52,7 +52,7 @@ async function choose(){
 async function snapshot(entry,{force=false,interactive=false}={}){
  if(!entry)return {status:"absent"};
  if(!entry.handle?.getFile)return {status:"unsupported"};
- let permission="prompt";
+ let permission=typeof entry.handle.queryPermission==="function"?"prompt":"granted";
  if(typeof entry.handle.queryPermission==="function"){
   permission=await entry.handle.queryPermission({mode:"read"});
   if(permission!=="granted"&&interactive&&typeof entry.handle.requestPermission==="function"){
