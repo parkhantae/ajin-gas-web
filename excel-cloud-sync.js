@@ -3,7 +3,7 @@
  * Never overwrite a different cloud/local workbook without explicit confirmation. */
 (function(root){
  "use strict";
- function attach({request,readLocal,applyRemote,identity,isLoggedIn,status,ask}){
+ function attach({request,readLocal,applyRemote,identity,isLoggedIn,status,ask,nativeMode=()=>false}){
   const codec=root.AjinExcelCloud;
   if(!codec)throw Error('클라우드 엑셀 확인 모듈을 불러오지 못했습니다.');
   const base='ajin-xlsx-link-v1';
@@ -23,9 +23,10 @@
    if(!codec.isXlsx(local.data))throw Error('기기에 저장된 파일 크기가 클라우드 한도를 넘거나 파일 형식이 다릅니다.');
    return {local,hash:await codec.hash(local.data)};
   }
-  async function fetchRemote(force=false){
+  async function fetchRemote(force=false,expectedName=null){
    const record=await first(filePath);
    if(!record?.data_base64)throw Error('클라우드에 보관된 검침 엑셀이 없습니다.');
+   if(expectedName&&record.file_name!==expectedName)throw Error('서버 원본 파일명이 변경됐습니다. 확인 후 가져오세요.');
    const bytes=codec.decode(record.data_base64),digest=await codec.hash(bytes);
    if(digest!==record.sha256)throw Error('클라우드 파일 무결성 검증에 실패했습니다.');
    const {local,hash}=await localDigest();
@@ -34,9 +35,10 @@
    if(!result)throw Error('클라우드 엑셀은 있으나 검침 시트를 열지 못했습니다. 로컬 파일은 보존했습니다.');
    writeSetting('hash',digest);
    writeSetting('enabled','1');
-   status('클라우드 엑셀 연동됨 · '+record.file_name+' · '+(record.sheet_name||'자동 시트')+' (휴대폰·컴퓨터 공유)');
+   status('클라우드 엑셀 연동됨 · '+record.file_name+' · '+(record.sheet_name||'자동 시트')+' · 서버 저장 '+serverTime(record));
    return true;
   }
+  const serverTime=r=>r.updated_at?new Date(r.updated_at).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'}):'시각 미상';
   async function refresh(force=false){
    if(!ready()||busy)return false;
    busy=true;
@@ -44,6 +46,12 @@
     const remote=await first(briefPath);
     if(!remote){status('클라우드에 엑셀이 없습니다. 이 기기에서 엑셀 선택 후 [클라우드에 이 엑셀 연동]을 누르세요.');return false}
     const {local,hash}=await localDigest();
+    if(nativeMode()){
+      if(local&&local.name!==remote.file_name&&!force){status('다른 원본 파일명 · '+remote.file_name+' · 확인 후 [클라우드 엑셀 가져오기]를 누르세요.');return false;}
+      if(hash!==remote.sha256){status('앱이 전송한 최신 엑셀을 불러오는 중…');return await fetchRemote(true,remote.file_name);}
+      writeSetting('hash',hash);writeSetting('enabled','1');
+      status('앱 원본과 동기화 완료 · '+remote.file_name+' · 서버 저장 '+serverTime(remote));return true;
+    }
     const action=codec.decision(hash,remote.sha256,known());
     if(action==='current'){
       if(local.sheetName!==(remote.sheet_name||'')&&known()===hash){
@@ -70,6 +78,7 @@
    finally{busy=false}
   }
   async function upload(force=false){
+   if(nativeMode())return status('앱 원본 전송 모드 · 웹에서는 업로드하지 않습니다. 최신 파일만 가져옵니다.'),false;
    if(!ready())return status('클라우드 로그인 후 엑셀 연동을 이용할 수 있습니다.'),false;
    if(busy)return false;
    busy=true;
@@ -113,6 +122,7 @@
    finally{busy=false}
   }
   async function enable(){
+   if(nativeMode())return refresh();
    if(!ready())return status('먼저 클라우드 로그인을 해주세요.'),false;
    if(!await readLocal()){status('먼저 검침 엑셀 파일을 한 번 선택하세요.');return false}
    if(!ask('선택한 검침 엑셀을 계정 전용 비공개 클라우드에 저장해 휴대폰·컴퓨터에서 함께 사용하시겠습니까?\n원본 파일을 삭제하거나 입금 장부를 변경하지 않습니다.'))return false;
