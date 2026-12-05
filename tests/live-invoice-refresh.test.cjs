@@ -2,7 +2,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
 const html=fs.readFileSync('index.html','utf8');
-assert.match(html,/application-version" content="5\.[0-9]+"/);
+assert.match(html,/application-version" content="[56]\.[0-9]+"/);
 assert.match(html,/const selectedBefore=selected\?/);
 assert.match(html,/list\(selectedBefore\)/);
 assert.match(html,/setInterval\(\(\)=>\{if\(!document\.hidden\)checkOriginalFile\(\)\.catch\(\(\)=>\{\}\)\},5000\)/);
@@ -41,3 +41,17 @@ sandbox.rows=[
 sandbox.list({row:'2',name:'고객 을'});
 assert.equal(sandbox.picked.B,'고객 갑','Ambiguous same-name rows must not guess a customer');
 console.log('Original Excel reload: existing customer preserved, moved row matched only if unique, ambiguity protected');
+
+const mobile={window:{}};
+vm.runInNewContext(fs.readFileSync('meter-edits.js','utf8'),mobile);
+const mod=mobile.window.AjinMeterEdits;
+const raw=[{row:'2',B:'예시',C:'120',D:'100',E:'20',F:'7',G:'140',H:'10',I:'150',J:'0',K:''}];
+const columns={amountColumn:'J',dateColumn:'K'},month='2026-11';
+const edit=mod.build(raw[0],raw[0],month,columns,1000,{cur:125,prev:100,rate:7000,arrears:10000,receiptAmount:50000,receiptDate:'2026-12-05'},null);
+assert.equal(edit.total,185000);
+const patches={[edit.key]:edit.edit};
+assert.equal(mod.applyRows(raw,month,columns,patches).rows[0].J,'50');
+assert.equal(mod.applyRows(raw,month,columns,patches).rows[0].C,'125');
+assert.equal(raw[0].C,'120');
+assert.equal(mod.applyRows([{...raw[0],C:'121'}],month,columns,patches).conflicts.length,1);
+console.log('Mobile meter edits: total, receipt, reload and external edit conflict PASS');
