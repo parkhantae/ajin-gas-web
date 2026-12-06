@@ -35,10 +35,12 @@
    if(!result)throw Error('클라우드 엑셀은 있으나 검침 시트를 열지 못했습니다. 로컬 파일은 보존했습니다.');
    writeSetting('hash',digest);
    writeSetting('enabled','1');
-   status('클라우드 엑셀 연동됨 · '+record.file_name+' · '+(record.sheet_name||'자동 시트')+' · 서버 저장 '+serverTime(record));
+   status('클라우드 엑셀 연동됨 · '+record.file_name+' · '+(record.sheet_name||'자동 시트')+'\n마지막 동기화 확인: '+checkedTime()+'\n서버 파일 최종 변경: '+serverTime(record));
    return true;
   }
-  const serverTime=r=>r.updated_at?new Date(r.updated_at).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'}):'시각 미상';
+  const formatTime=d=>d.toLocaleString('ko-KR',{timeZone:'Asia/Seoul'});
+  const serverTime=r=>r.updated_at?formatTime(new Date(r.updated_at)):'시각 미상';
+  const checkedTime=()=>formatTime(new Date());
   async function refresh(force=false){
    if(!ready()||busy)return false;
    busy=true;
@@ -50,7 +52,7 @@
       if(local&&local.name!==remote.file_name&&!force){status('다른 원본 파일명 · '+remote.file_name+' · 확인 후 [클라우드 엑셀 가져오기]를 누르세요.');return false;}
       if(hash!==remote.sha256){status('앱이 전송한 최신 엑셀을 불러오는 중…');return await fetchRemote(true,remote.file_name);}
       writeSetting('hash',hash);writeSetting('enabled','1');
-      status('앱 원본과 동기화 완료 · '+remote.file_name+' · 서버 저장 '+serverTime(remote));return true;
+      status('앱 원본과 동기화 완료 · '+remote.file_name+'\n마지막 동기화 확인: '+checkedTime()+'\n서버 파일 최종 변경: '+serverTime(remote)+'\n변경 없음 · 최신 서버 파일과 일치');return true;
     }
     const action=codec.decision(hash,remote.sha256,known());
     if(action==='current'){
