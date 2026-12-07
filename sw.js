@@ -1,6 +1,6 @@
-const CACHE='ajin-app-v72-versioned-modules';
+const CACHE='ajin-app-v73-zip-guard';
 const SHELL=['./index.html','./sync.js','./auth-session.js','./payer-match.js','./other-receipts.js','./payment-meta.js','./excel-cache.js','./auto-pay.js','./ledger-ops.js','./meter-ledger.js','./excel-receipts.js','./excel-writes.js','./excel-receipts-ui.js','./xlsx-ledger.js','./monthly-carry.js','./monthly-carry-ui.js','./excel-cloud.js','./excel-cloud-sync.js','./original-file.js','./bill-revisions.js','./meter-edits.js','./external-excel.js','./manifest.webmanifest','./icon.svg','./icon-192.png','./icon-512.png'];
-const VERSIONED=['./excel-writes.js?v=72','./sync.js?v=72','./other-receipts.js?v=72','./manifest.webmanifest?v=72'];
+const VERSIONED=['./excel-writes.js?v=73','./sync.js?v=73','./other-receipts.js?v=73','./manifest.webmanifest?v=73'];
 self.addEventListener('install',event=>{
   event.waitUntil(caches.open(CACHE).then(c=>c.addAll([...SHELL,...VERSIONED].map(p=>new Request(new URL(p,self.registration.scope),{cache:'reload'})))).then(()=>self.skipWaiting()));
 });
