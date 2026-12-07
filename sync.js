@@ -70,7 +70,9 @@ function mergeBooks(local,remote){
   if(otherReceipts&&merged.some(p=>p.signature&&Object.prototype.hasOwnProperty.call(otherReceipts,p.signature)))throw Error("같은 입금 문자가 검침 장부와 별도 입금에 동시에 등록되어 있습니다. 확인하세요.");
   const meterEdits=local.meterEdits||remote.meterEdits?window.AjinMeterEdits?.merge(remote.meterEdits,local.meterEdits):null;
   if((local.meterEdits||remote.meterEdits)&&!meterEdits)throw Error('검침 수정 동기화 모듈을 읽지 못했습니다.');
-  return {...remote,...local,bills,payments:merged,payerMap,...(meterEdits?{meterEdits}:{}),...(otherPayers&&(local.otherPayers||remote.otherPayers)?{otherPayers}:{}),...(otherReceipts&&(local.otherReceipts||remote.otherReceipts)?{otherReceipts}:{})};
+  const excelWrites=local.excelWrites||remote.excelWrites?window.AjinExcelWrites?.merge(remote.excelWrites,local.excelWrites):null;
+  if((local.excelWrites||remote.excelWrites)&&!excelWrites)throw Error('원본 반영 요청 모듈이 없습니다.');
+  return {...remote,...local,bills,payments:merged,payerMap,...(excelWrites?{excelWrites}:{}),...(meterEdits?{meterEdits}:{}),...(otherPayers&&(local.otherPayers||remote.otherPayers)?{otherPayers}:{}),...(otherReceipts&&(local.otherReceipts||remote.otherReceipts)?{otherReceipts}:{})};
 }
 const stable=x=>JSON.stringify(x,(_,v)=>v&&typeof v==="object"&&!Array.isArray(v)?Object.fromEntries(Object.entries(v).sort(([a],[b])=>a.localeCompare(b))):v);
 window.AjinSync={
