@@ -1,17 +1,23 @@
-const CACHE='ajin-app-v71-write-recovery';
+const CACHE='ajin-app-v72-versioned-modules';
 const SHELL=['./index.html','./sync.js','./auth-session.js','./payer-match.js','./other-receipts.js','./payment-meta.js','./excel-cache.js','./auto-pay.js','./ledger-ops.js','./meter-ledger.js','./excel-receipts.js','./excel-writes.js','./excel-receipts-ui.js','./xlsx-ledger.js','./monthly-carry.js','./monthly-carry-ui.js','./excel-cloud.js','./excel-cloud-sync.js','./original-file.js','./bill-revisions.js','./meter-edits.js','./external-excel.js','./manifest.webmanifest','./icon.svg','./icon-192.png','./icon-512.png'];
+const VERSIONED=['./excel-writes.js?v=72','./sync.js?v=72','./other-receipts.js?v=72','./manifest.webmanifest?v=72'];
 self.addEventListener('install',event=>{
-  event.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()));
+  event.waitUntil(caches.open(CACHE).then(c=>c.addAll([...SHELL,...VERSIONED].map(p=>new Request(new URL(p,self.registration.scope),{cache:'reload'})))).then(()=>self.skipWaiting()));
 });
 self.addEventListener('activate',event=>{
-  event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(x=>x!==CACHE).map(x=>caches.delete(x)))).then(()=>self.clients.claim()));
+  event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(x=>x.startsWith('ajin-app-')&&x!==CACHE).map(x=>caches.delete(x)))).then(()=>self.clients.claim()));
 });
 self.addEventListener('fetch',event=>{
   const url=new URL(event.request.url);
   if(url.origin!==self.location.origin||event.request.method!=='GET')return;
   if(!SHELL.some(p=>url.pathname===new URL(p,self.registration.scope).pathname))return;
-  // HTML/network always wins; old cached HTML is only used when offline.
-  const req=url.pathname.endsWith('/index.html')||url.pathname===new URL('./',self.registration.scope).pathname
-    ?new Request(event.request,{cache:'no-store'}):event.request;
-  event.respondWith(fetch(req).catch(()=>caches.match(event.request,{ignoreSearch:true})));
+  // Do not reuse stale HTTP cache or substitute older script versions.
+  const req=new Request(event.request,{cache:'no-store'});
+  event.respondWith(fetch(req).catch(async()=>{
+    const cache=await caches.open(CACHE);
+    const exact=await cache.match(event.request);
+    if(exact)return exact;
+    if(event.request.mode==='navigate')return (await cache.match(new URL('./index.html',self.registration.scope)))||Response.error();
+    return Response.error();
+  }));
 });
