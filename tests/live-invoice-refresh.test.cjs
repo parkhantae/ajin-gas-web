@@ -89,3 +89,19 @@ console.log('Same payer classification with reordered JSON fields merges; genuin
  assert.match(html,/if\(workbookZip\.recovered\)throw Error/,'Damaged archive must not replace live billing data');
  console.log('ZIP integrity: good workbook accepted, incorrect central offsets identified, protected live state');
 })().catch(e=>{console.error(e);process.exitCode=1;});
+
+{
+ const ctx={window:{}};
+ for(const name of ['excel-receipts.js','excel-writes.js'])vm.runInNewContext(fs.readFileSync(name,'utf8'),ctx);
+ const mod=ctx.window.AjinExcelWrites,key='2026-11|테스트고객|12';
+ const book={bills:{[key]:{month:'2026-11',name:'테스트고객',total:122000}},payments:[{key,amount:122000,date:'12/01 10:00',signature:'sms'}]};
+ const row={B:'테스트고객',row:'13',I:'122',J:'',K:''};
+ const args={book,rows:[row],month:'2026-11',unit:1000,columns:{amountColumn:'J',dateColumn:'K'},file:'new.xlsx',sheet:'2026년 11월',hash:'a'.repeat(64)};
+ const result=mod.recover(args),job=Object.values(result.jobs)[0];
+ assert.equal(job.row,13);assert.equal(job.key,key);
+ assert.equal(Object.keys(mod.recover({...args,book:{...book,excelWrites:{old:{...job,file:'old.xlsx'}}}}).jobs).length,1);
+ assert.equal(Object.keys(mod.recover({...args,rows:[row,{...row,row:'14',inactive:true}]}).jobs).length,0);
+ assert.equal(Object.keys(mod.recover({...args,rows:[{...row,J:'100',K:'12/1'}]}).jobs).length,0);
+ assert.equal(Object.values(mod.plan({...args,before:{...book,payments:[]}}).jobs)[0].row,13);
+ console.log('Writeback: moved row and renamed file supported; ambiguous rows and manual deposits protected');
+}
