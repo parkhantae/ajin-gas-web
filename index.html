@@ -19,7 +19,7 @@ html{scroll-behavior:smooth}#cloud-box,#smsqueue,#balancepanel,#actions{scroll-m
 </div>
 <div id="excel-link-box" class="excel-link-box">
 <strong>휴대폰 ↔ 컴퓨터 · 검침 엑셀 자동 연동</strong>
-<label class="sms-filter"><input id="excel-native-mode" type="checkbox"> 입금 문자 V0.7 앱에서 원본 엑셀 전송 (브라우저 원본 권한 불필요)</label><label class="sms-filter"><input id="excel-write-enable" type="checkbox"> 확정 입금을 원본 엑셀에 반영 (V0.7.4 쓰기 권한 필요)</label><div id="excel-write-status" class="excel-storage-note" role="status" style="white-space:pre-line"></div><div id="excel-cloud-status" style="white-space:pre-line" class="excel-storage-note" role="status" aria-live="polite">클라우드 로그인 후 엑셀 연동 상태를 확인합니다.</div>
+<label class="sms-filter"><input id="excel-native-mode" type="checkbox"> 입금 문자 V0.7 앱에서 원본 엑셀 전송 (브라우저 원본 권한 불필요)</label><label class="sms-filter"><input id="excel-write-enable" type="checkbox"> 확정 입금을 원본 엑셀에 반영 (V0.7.4 쓰기 권한 필요)</label><div id="excel-write-status" class="excel-storage-note" role="status" style="white-space:pre-line"></div><div id="excel-write-progress" class="excel-storage-note" role="status"></div><div id="excel-cloud-status" style="white-space:pre-line" class="excel-storage-note" role="status" aria-live="polite">클라우드 로그인 후 엑셀 연동 상태를 확인합니다.</div>
 <button id="excel-link-enable" type="button">선택한 엑셀 클라우드 연동 시작</button>
 <div class="pair"><button id="excel-cloud-pull" type="button">클라우드 엑셀 가져오기</button><button id="excel-cloud-upload" type="button">이 기기 엑셀 올리기</button></div>
 <small>계정 전용 비공개 엑셀 보관함입니다. 최초 연동 버튼을 누르면 이후 같은 계정의 기기에서 자동 불러오기를 시도합니다. 서로 다른 파일은 자동 덮어쓰지 않습니다.</small>
@@ -136,7 +136,7 @@ async function openWorkbook(buffer,name,preferredSheet="",ticket=excelOpenTicket
   const valid=await load();
   if(ticket!==excelOpenTicket)return false;
   if(valid){
-    activeWorkbookHash=newHash;activeWorkbookName=name;
+    activeWorkbookHash=newHash;activeWorkbookName=name;renderExcelWriteProgress();
     $('status').textContent+=' · 엑셀: '+name;
     return true;
   }
@@ -225,7 +225,7 @@ async function load(){
       $('month').value=match[1]+'-'+match[2].padStart(2,'0');
       $('issued').value=new Date(Date.UTC(Number(match[1]),Number(match[2]),0)).toISOString().slice(0,10);
     }
-    $('search').value='';list(selectedBefore);
+    $('search').value='';list(selectedBefore);renderExcelWriteProgress();
     $('status').textContent=rows.length+'개 정상 검침 행 · 초록색 거래정지 '+inactiveRows.length+'건 제외 · 동일 거래처의 여러 검침은 별도 표시됩니다.';
     try{renderExcelAmountChanges();window.AjinRenderCarryover?.();window.AjinRenderExcelReceipts?.()}catch(_){};
     return true;
@@ -535,6 +535,13 @@ renderPaymentAdmin();
    return true;
  }
 };
+function renderExcelWriteProgress(){
+ try{
+  const counts=window.AjinExcelWrites.status({book:db,rows,month:meterSheetMonth(),unit:Number($('unit').value),columns:excelReceiptColumns,file:activeWorkbookName,sheet:sheets[Number($('sheet').value)]?.name,hash:activeWorkbookHash});
+  $('excel-write-progress').textContent='현재 검침 시트 원본 반영: 완료 '+counts.done+'건 / 대기 '+counts.pending+'건 / 확인 필요 '+counts.held+'건'+(counts.held?' · 파일 버전·장부 변경 또는 거래처 확인 필요':'');
+ }catch(_){}
+}
+window.addEventListener('ajin-ledger-updated',renderExcelWriteProgress);
 function meterSheetMonth(){
  const m=String(sheets[Number($('sheet').value)]?.name||'').match(/(\d{4})년\s*(\d{1,2})월/);
  return m?m[1]+'-'+m[2].padStart(2,'0'):'';
