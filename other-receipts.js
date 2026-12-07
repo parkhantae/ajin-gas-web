@@ -21,11 +21,12 @@ function changeAlias(book,name,label,type,at){
  if(!k||!display||display.length>100||!["상호","개인","해제"].includes(type))throw Error("표시 이름을 확인하세요.");
  return {...book,otherPayers:{...(book.otherPayers||{}),[k]:{payer:String(name).trim(),label:display,type,updatedAt:at||new Date().toISOString()}}};
 }
+const stable=v=>JSON.stringify(v,(_,x)=>x&&typeof x==="object"&&!Array.isArray(x)?Object.fromEntries(Object.entries(x).sort(([a],[b])=>a.localeCompare(b))):x);
 function mergeMap(a,b){
  const out={...(a||{})};
  for(const [k,v] of Object.entries(b||{})){
   const prev=out[k];if(!prev||String(v.updatedAt||"")>String(prev.updatedAt||""))out[k]=v;
-  else if(String(v.updatedAt||"")===String(prev.updatedAt||"")&&JSON.stringify(v)!==JSON.stringify(prev))throw Error("별도 입금 분류 충돌: "+k);
+  else if(String(v.updatedAt||"")===String(prev.updatedAt||"")&&stable(v)!==stable(prev))throw Error("별도 입금 분류 충돌: "+k);
  }
  return out;
 }
