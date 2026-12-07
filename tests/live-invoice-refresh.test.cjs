@@ -66,3 +66,26 @@ const local={payer:remote.payer,label:remote.label,type:remote.type,updatedAt:st
 assert.equal(other.window.AjinOtherReceipts.mergeMap({test:remote},{test:local}).test.label,remote.label);
 assert.throws(()=>other.window.AjinOtherReceipts.mergeMap({test:remote},{test:{...local,label:'다른 상호'}}),/별도 입금 분류 충돌/);
 console.log('Same payer classification with reordered JSON fields merges; genuine conflict remains protected');
+
+(async()=>{
+ const zipCode=html.slice(html.indexOf('function unzip(buf)'),html.indexOf('// V5.9:'));
+ const env={TextDecoder,DataView,Uint8Array,Uint32Array,Map,Set,Number,Error,Response,Blob,DecompressionStream};
+ vm.runInNewContext(zipCode,env);
+ const crc=bytes=>{let c=0xffffffff;for(const v of bytes){c^=v;for(let j=0;j<8;j++)c=(c&1)?(c>>>1)^0xedb88320:c>>>1;}return(c^0xffffffff)>>>0;};
+ function archive(bad=false){
+  const local=[],central=[];let offset=0;
+  for(const [name,value] of [['xl/workbook.xml','<book/>'],['xl/worksheets/sheet1.xml','<sheet/>']]){
+   const nm=Buffer.from(name),data=Buffer.from(value),h=Buffer.alloc(30),descriptor=Buffer.alloc(16),c=Buffer.alloc(46),checksum=crc(data);
+   h.writeUInt32LE(0x04034b50);h.writeUInt16LE(20,4);h.writeUInt16LE(8,6);h.writeUInt16LE(nm.length,26);
+   descriptor.writeUInt32LE(0x08074b50);descriptor.writeUInt32LE(checksum,4);descriptor.writeUInt32LE(data.length,8);descriptor.writeUInt32LE(data.length,12);
+   c.writeUInt32LE(0x02014b50);c.writeUInt16LE(20,4);c.writeUInt16LE(20,6);c.writeUInt16LE(8,8);c.writeUInt32LE(checksum,16);c.writeUInt32LE(data.length+(bad?1:0),20);c.writeUInt32LE(data.length,24);c.writeUInt16LE(nm.length,28);c.writeUInt32LE(offset+(bad?1:0),42);
+   local.push(h,nm,data,descriptor);central.push(c,nm);offset+=h.length+nm.length+data.length+descriptor.length;
+  }
+  const cd=Buffer.concat(central),end=Buffer.alloc(22);end.writeUInt32LE(0x06054b50);end.writeUInt16LE(2,8);end.writeUInt16LE(2,10);end.writeUInt32LE(cd.length,12);end.writeUInt32LE(offset,16);
+  return Uint8Array.from(Buffer.concat([...local,cd,end])).buffer;
+ }
+ const good=env.unzip(archive());assert.equal(good.recovered,false);assert.equal(await good('xl/workbook.xml'),'<book/>');
+ const damaged=env.unzip(archive(true));assert.equal(damaged.recovered,true);assert.equal(await damaged('xl/worksheets/sheet1.xml'),'<sheet/>');
+ assert.match(html,/if\(workbookZip\.recovered\)throw Error/,'Damaged archive must not replace live billing data');
+ console.log('ZIP integrity: good workbook accepted, incorrect central offsets identified, protected live state');
+})().catch(e=>{console.error(e);process.exitCode=1;});
