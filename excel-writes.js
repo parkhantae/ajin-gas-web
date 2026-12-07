@@ -27,5 +27,24 @@ function plan({before,book,rows,month,unit,columns,file,sheet,hash}){
  return {jobs,warnings};
 }
 function merge(a,b){const out={...(a||{})};const stable=x=>JSON.stringify(Object.fromEntries(Object.entries(x).sort(([a],[b])=>a.localeCompare(b))));for(const [k,v] of Object.entries(b||{})){if(out[k]&&stable(out[k])!==stable(v))throw Error("원본 엑셀 쓰기 요청 충돌");out[k]=v;}return out;}
-root.AjinExcelWrites={plan,merge};
+function status({book,rows,month,unit,columns,file,sheet,hash}){
+ const latest=new Map();
+ for(const j of Object.values(book.excelWrites||{})){
+  if(j.file!==file||j.sheet!==sheet)continue;
+  const old=latest.get(j.key);
+  if(!old||j.at>=old.at)latest.set(j.key,j);
+ }
+ const counts={done:0,pending:0,held:0};
+ for(const j of latest.values()){
+  const r=rows.find(r=>!r.inactive&&month+"|"+r.B+"|"+r.row===j.key);
+  if(!r||unit!==j.unit||columns?.amountColumn!==j.amountColumn||columns?.dateColumn!==j.dateColumn||sum(book,j.key)!==j.total){counts.held++;continue;}
+  const amount=Number(String(r[j.amountColumn]??"").replace(/,/g,""))*unit;
+  const date=root.AjinExcelReceipts.parseExcelDate(r[j.dateColumn],month);
+  if(amount===j.total&&date.slice(0,10)===j.date.slice(0,10))counts.done++;
+  else if(hash===j.hash)counts.pending++;
+  else counts.held++;
+ }
+ return counts;
+}
+root.AjinExcelWrites={plan,merge,status};
 })(window);
