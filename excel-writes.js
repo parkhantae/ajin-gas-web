@@ -46,5 +46,35 @@ function status({book,rows,month,unit,columns,file,sheet,hash}){
  }
  return counts;
 }
-root.AjinExcelWrites={plan,merge,status};
+// Recovery for already-confirmed SMS: never add payments or overwrite existing manual cells.
+function recover({book,rows,month,unit,columns,file,sheet,hash}){
+ const jobs={},warnings=[],already=[],pending=[];
+ if(!file||!sheet||!/^[a-f0-9]{64}$/.test(hash||"")||![1,1000].includes(unit)||!columns?.amountColumn||!columns?.dateColumn)return {jobs,warnings:["원본 엑셀과 입금 열 확인 필요"],already,pending};
+ const keys=new Set((book.payments||[]).filter(p=>p.signature&&!p.voided&&book.bills?.[p.key]?.month===month).map(p=>p.key));
+ for(const key of keys){
+  const bill=book.bills[key];
+  const matches=rows.filter(r=>!r.inactive&&month+"|"+r.B+"|"+r.row===key);
+  const label=bill.name+" ("+key.split("|").at(-1)+"행)";
+  if(matches.length!==1){warnings.push(label+": 검침 행 확인 필요");continue;}
+  const r=matches[0],total=sum(book,key),billTotal=Number(r.I)*unit;
+  if(!Number.isSafeInteger(total)||total<=0||!Number.isSafeInteger(billTotal)||billTotal!==Number(bill.total)||total>billTotal){warnings.push(label+": 청구금액 또는 입금합계 확인 필요");continue;}
+  const payments=book.payments.filter(p=>p.key===key&&!p.voided);
+  const dates=payments.map(p=>root.AjinExcelReceipts.parseExcelDate(p.date,month));
+  if(dates.some(d=>!d)){warnings.push(label+": 실제 입금날짜 확인 필요");continue;}
+  const date=dates.sort().at(-1);
+  const raw=String(r[columns.amountColumn]??"").trim(),rawDate=String(r[columns.dateColumn]??"").trim();
+  const amount=raw===""?0:Number(raw.replace(/,/g,""))*unit;
+  const cellDate=root.AjinExcelReceipts.parseExcelDate(rawDate,month);
+  if(amount===total&&cellDate.slice(0,10)===date.slice(0,10)){already.push(label);continue;}
+  if(amount!==0||rawDate||payments.some(p=>!p.signature)||rows.filter(x=>!x.inactive&&String(x.B).trim()===String(r.B).trim()&&Number(x.I)*unit===billTotal).length!==1){
+   warnings.push(label+": 기존 수기 입금, 혼합 입금 또는 동일 청구행 확인 필요");continue;
+  }
+  const exists=Object.values(book.excelWrites||{}).some(j=>j.hash===hash&&j.key===key&&j.total===total&&j.date===date);
+  if(exists){pending.push(label);continue;}
+  const j={file,sheet,hash,key,row:Number(r.row),amountColumn:columns.amountColumn,dateColumn:columns.dateColumn,unit,total,date,at:new Date().toISOString()};
+  jobs[[hash,key,total,date,j.at].join("|")]=j;
+ }
+ return {jobs,warnings,already,pending};
+}
+root.AjinExcelWrites={plan,merge,status,recover};
 })(window);
