@@ -1,6 +1,6 @@
-const CACHE='ajin-app-v74-row-match';
+const CACHE='ajin-app-v75-monthly-carry';
 const SHELL=['./index.html','./sync.js','./auth-session.js','./payer-match.js','./other-receipts.js','./payment-meta.js','./excel-cache.js','./auto-pay.js','./ledger-ops.js','./meter-ledger.js','./excel-receipts.js','./excel-writes.js','./excel-receipts-ui.js','./xlsx-ledger.js','./monthly-carry.js','./monthly-carry-ui.js','./excel-cloud.js','./excel-cloud-sync.js','./original-file.js','./bill-revisions.js','./meter-edits.js','./external-excel.js','./manifest.webmanifest','./icon.svg','./icon-192.png','./icon-512.png'];
-const VERSIONED=['./excel-writes.js?v=74','./sync.js?v=74','./other-receipts.js?v=74','./manifest.webmanifest?v=74'];
+const VERSIONED=['./excel-writes.js?v=74','./sync.js?v=75','./monthly-carry-ui.js?v=75','./other-receipts.js?v=74','./manifest.webmanifest?v=74'];
 self.addEventListener('install',event=>{
   event.waitUntil(caches.open(CACHE).then(c=>c.addAll([...SHELL,...VERSIONED].map(p=>new Request(new URL(p,self.registration.scope),{cache:'reload'})))).then(()=>self.skipWaiting()));
 });
