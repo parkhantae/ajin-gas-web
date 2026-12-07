@@ -24,6 +24,7 @@ function render(){
   if(reviewButton)reviewButton.hidden=true;
   list.replaceChildren();
   button.disabled=true;
+  renderWriteStatus();
   try{
     const pending=pendingExcelReceipts();
     const plan=root.AjinMonthlyCarryover.withExcelDeposits(context(),pending);
@@ -66,7 +67,6 @@ function render(){
     }
     if(reviewButton&&pending?.candidates?.length)reviewButton.hidden=false;
     button.disabled=saving;
-    renderWriteStatus();
     button.title="현재 화면의 계산 결과를 이월 초안으로 저장합니다.";
   }catch(e){
 

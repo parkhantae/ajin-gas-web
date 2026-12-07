@@ -206,7 +206,7 @@ async function openWorkbook(buffer,name,preferredSheet="",ticket=excelOpenTicket
   const valid=await load();
   if(ticket!==excelOpenTicket)return false;
   if(valid){
-    activeWorkbookHash=workbookZip.recovered?'':newHash;activeWorkbookName=name;renderExcelWriteProgress();
+    activeWorkbookHash=workbookZip.recovered?'':newHash;activeWorkbookName=name;renderExcelWriteProgress();window.AjinRenderCarryover?.();
     $('status').textContent+=' · 엑셀: '+name+(workbookZip.recovered?' · ZIP 목록 오류 복구 읽기 전용 · 원본 파일 재저장 필요':'');
     return true;
   }
@@ -283,7 +283,8 @@ async function load(){
     const customerRows=all.filter(a=>Number(a.row)>Number(h.row)&&a.B&&a.B!=='거래처');
     const inactiveRows=customerRows.filter(a=>a.inactive);
     const loadedRows=customerRows.filter(a=>!a.inactive&&a.C!==undefined&&a.C!==''&&Number.isFinite(Number(a.C))&&a.D!==undefined&&a.D!=='');
-    if(!loadedRows.length&&!inactiveRows.length)throw Error('선택한 시트에 거래처 검침 행이 없습니다.');
+    const draftRows=customerRows.filter(a=>!a.inactive&&(a.C===undefined||a.C==='')&&a.D!==undefined&&a.D!==''&&Number.isFinite(Number(a.D)));
+    if(!loadedRows.length&&!inactiveRows.length&&!draftRows.length)throw Error('선택한 시트에 거래처 검침 행이 없습니다.');
     rawMeterRows=loadedRows;
     Object.defineProperty(rawMeterRows,'identityRows',{value:[...loadedRows,...inactiveRows]});
     rows=rawMeterRows;
@@ -296,7 +297,7 @@ async function load(){
       $('issued').value=new Date(Date.UTC(Number(match[1]),Number(match[2]),0)).toISOString().slice(0,10);
     }
     $('search').value='';list(selectedBefore);renderExcelWriteProgress();
-    $('status').textContent=rows.length+'개 정상 검침 행 · 초록색 거래정지 '+inactiveRows.length+'건 제외 · 동일 거래처의 여러 검침은 별도 표시됩니다.';
+    $('status').textContent=rows.length+'개 정상 검침 행 · 초록색 거래정지 '+inactiveRows.length+'건 제외 · 동일 거래처의 여러 검침은 별도 표시됩니다.'+(draftRows.length?' · 금월 검침 입력 대기 '+draftRows.length+'건':'');
     try{renderExcelAmountChanges();window.AjinRenderCarryover?.();window.AjinRenderExcelReceipts?.()}catch(_){};
     return true;
   }catch(e){
