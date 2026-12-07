@@ -185,6 +185,7 @@ function excelStatus(message,warning=false){
 async function openWorkbook(buffer,name,preferredSheet="",ticket=excelOpenTicket){
   const newHash=await window.AjinExcelCloud.hash(buffer).catch(()=>"");
   const workbookZip=unzip(buffer);
+  if(workbookZip.recovered)throw Error('엑셀 ZIP 내부 목록 오류 · 기존 정상 파일 보존 · 원본 재저장 또는 수정 전 백업 복구 필요');
   const workbook=xml(await workbookZip('xl/workbook.xml'));
   const relationships=xml(await workbookZip('xl/_rels/workbook.xml.rels'));
   const paths=Object.fromEntries(tags(relationships,'Relationship').map(x=>[x.getAttribute('Id'),x.getAttribute('Target')]));
@@ -933,7 +934,7 @@ window.AjinCarryoverContext=()=>({rows,sheetName:$('sheet').selectedOptions[0]?.
         excelStatus(message);
         window.AjinRenderCarryover?.();window.AjinRenderExcelReceipts?.();
         return true;
-      }catch(e){excelStatus('클라우드 엑셀 불러오기 실패: '+String(e.message||e),true);return false}
+      }catch(e){excelStatus('클라우드 엑셀 불러오기 실패: '+String(e.message||e),true);throw e}
     },
     nativeMode:nativeExcelMode,
     identity:()=>state.url+'|'+String(state.email||'').trim().toLowerCase(),
