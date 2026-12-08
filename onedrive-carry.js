@@ -65,12 +65,23 @@ async function token(){
   .catch(e=>{setState({});throw e}).finally(()=>pendingToken=null);
  return pendingToken;
 }
+function fileChanged(){
+ return Object.assign(Error("OneDrive 원본이 변경되었습니다."),{retryable:true});
+}
+async function responseError(response,stage){
+ if(response.status===412)return fileChanged();
+ const body=await response.json().catch(()=>null);
+ const code=body?.error?.code;
+ if(response.status===423||["resourceLocked","locked","lockMismatch"].includes(code))
+  return Object.assign(Error("OneDrive 원본이 편집 중입니다. Excel에서 파일을 저장하고 닫아 주세요."),{retryable:true,locked:true});
+ if(response.status===409&&["conflict","resourceModified","uploadSessionConflict"].includes(code))
+  return fileChanged();
+ const detail=typeof code==="string"&&/^[a-zA-Z0-9_]{1,64}$/.test(code)?" · "+code:"";
+ return Error(stage+" 실패 (HTTP "+response.status+detail+").");
+}
 async function request(path, options={}){
- const response=await fetch(graph+path,{...options,headers:{Authorization:"Bearer "+await token(),...options.headers}});
- if(!response.ok){
-  if(response.status===412||response.status===409)throw Error("OneDrive 원본이 변경되었습니다. 저장을 다시 요청하세요.");
-  throw Error("OneDrive 연결 또는 원본 쓰기 실패 (HTTP "+response.status+").");
- }
+ const response=await fetch(graph+path,{cache:"no-store",...options,headers:{Authorization:"Bearer "+await token(),...options.headers}});
+ if(!response.ok)throw await responseError(response,"OneDrive 연결 또는 원본 쓰기");
  return response.json();
 }
 function filePath(item){
@@ -91,22 +102,28 @@ async function open(){
  const response=await fetch(url,{cache:"no-store"});
  if(!response.ok)throw Error("OneDrive 원본 다운로드 실패 (HTTP "+response.status+").");
  const bytes=await response.arrayBuffer();
- if(bytes.byteLength!==current.size)throw Error("원본 다운로드 길이가 변경되었습니다. 다시 시도하세요.");
+ if(bytes.byteLength!==current.size)throw fileChanged();
  return {item:current,path,bytes};
 }
 async function save(snapshot,bytes){
  const current=await request(snapshot.path);
- if(current.eTag!==snapshot.item.eTag)throw Error("OneDrive 원본이 변경되었습니다. 저장을 다시 요청하세요.");
+ if(current.eTag!==snapshot.item.eTag)throw fileChanged();
  const session=await request(snapshot.path+"/createUploadSession",{method:"POST",headers:{
   "If-Match":snapshot.item.eTag,"Content-Type":"application/json"
  },body:JSON.stringify({item:{"@microsoft.graph.conflictBehavior":"replace"}})});
  const url=new URL(session.uploadUrl);
  if(url.protocol!=="https:")throw Error("OneDrive 업로드 주소가 올바르지 않습니다.");
- const latest=await request(snapshot.path);
- if(latest.eTag!==snapshot.item.eTag)throw Error("OneDrive 원본이 변경되었습니다. 저장을 다시 요청하세요.");
- const response=await fetch(url,{method:"PUT",headers:{"Content-Range":"bytes 0-"+(bytes.length-1)+"/"+bytes.length},
-  body:bytes});
- if(![200,201].includes(response.status))throw Error("OneDrive 원본 저장 실패 (HTTP "+response.status+").");
+ let response;
+ try{
+  const latest=await request(snapshot.path);
+  if(latest.eTag!==snapshot.item.eTag)throw fileChanged();
+  response=await fetch(url,{method:"PUT",headers:{"Content-Range":"bytes 0-"+(bytes.length-1)+"/"+bytes.length},
+   body:bytes});
+  if(![200,201].includes(response.status))throw await responseError(response,"OneDrive 원본 저장");
+ }catch(e){
+  await fetch(url,{method:"DELETE",signal:AbortSignal.timeout(5000)}).catch(()=>{});
+  throw e;
+ }
  const saved=await response.json();
  if(saved.id!==snapshot.item.id||saved.size!==bytes.length||saved.eTag===snapshot.item.eTag)
   throw Error("OneDrive 저장 결과를 확인하지 못했습니다. 먼저 원본 탭을 확인하세요.");

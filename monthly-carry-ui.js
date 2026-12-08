@@ -86,19 +86,33 @@ async function saveDirectly(status){
  const selected=root.AjinCarryoverContext?.();
  const sourceMonth=String(selected?.sheetName||"").match(/^(\d{4})년\s*(\d{1,2})월$/);
  if(!sourceMonth)throw Error("이월할 전월 검침 시트를 먼저 선택하세요.");
- status.textContent="OneDrive 운영 원본에서 검침과 입금을 다시 읽는 중…";
- const original=await root.AjinOneDriveCarry.open();
- const read=await root.AjinCarryoverFromOneDrive(original.bytes,sourceMonth[1]+"-"+sourceMonth[2].padStart(2,"0"));
- const {plan,bills}=read;
- if(plan.excelReviewError)throw Error("엑셀 입금 확인 실패: "+plan.excelReviewError);
- if(Object.keys(bills).some(k=>k.startsWith(plan.targetMonth+"|")))
-  throw Error("다음 달 청구서가 이미 등록되어 있습니다. 이월 전에 기존 청구서를 확인하세요.");
- const bytes=await root.AjinOriginalCarryXlsx.patch(read.reader,read.source.name,plan,read.unit);
- status.textContent="OneDrive 운영 원본에 다음 달 시트 저장 중…";
- if(!root.AjinCarryLedgerUnchanged(read))throw Error("입금 장부가 변경되었습니다. 저장을 다시 요청하세요.");
- await root.AjinOneDriveCarry.save(original,bytes);
- status.textContent=plan.targetMonth+" 시트 OneDrive 원본 저장 완료 · "+plan.items.length+
-  "건 / 이월 미수 "+money(plan.receivables);
+ const month=sourceMonth[1]+"-"+sourceMonth[2].padStart(2,"0");
+ const retryDelays=[2000,5000];
+ for(let attempt=0;;attempt++){
+  try{
+   status.textContent="OneDrive 운영 원본에서 검침과 입금을 다시 읽는 중…";
+   const original=await root.AjinOneDriveCarry.open();
+   const read=await root.AjinCarryoverFromOneDrive(original.bytes,month);
+   const {plan,bills}=read;
+   if(plan.excelReviewError)throw Error("엑셀 입금 확인 실패: "+plan.excelReviewError);
+   if(Object.keys(bills).some(k=>k.startsWith(plan.targetMonth+"|")))
+    throw Error("다음 달 청구서가 이미 등록되어 있습니다. 이월 전에 기존 청구서를 확인하세요.");
+   const bytes=await root.AjinOriginalCarryXlsx.patch(read.reader,read.source.name,plan,read.unit);
+   status.textContent="OneDrive 운영 원본에 다음 달 시트 저장 중…";
+   if(!root.AjinCarryLedgerUnchanged(read))
+    throw Object.assign(Error("입금 장부가 변경되었습니다."),{retryable:true});
+   await root.AjinOneDriveCarry.save(original,bytes);
+   status.textContent=plan.targetMonth+" 시트 OneDrive 원본 저장 완료 · "+plan.items.length+
+    "건 / 이월 미수 "+money(plan.receivables);
+   return;
+  }catch(e){
+   if(!e.retryable)throw e;
+   if(attempt===retryDelays.length)
+    throw Error(e.locked?e.message:e.message+" 다른 편집을 마친 후 다시 눌러 주세요.");
+   status.textContent=e.message+" 최신 원본으로 자동 재시도 중 ("+(attempt+1)+"/"+retryDelays.length+")…";
+   await new Promise(resolve=>setTimeout(resolve,retryDelays[attempt]));
+  }
+ }
 }
 async function saveToOriginal(){
   if(saving)return;
