@@ -3,7 +3,7 @@
 "use strict";
 const el=id=>document.getElementById(id);
 const money=n=>Number(n).toLocaleString("ko-KR")+"원";
-let lastSignature="";
+let saving=false;
 function pendingExcelReceipts(){
  const bridge=root.AjinExcelReceiptBridge;
  if(!bridge||!root.AjinExcelReceipts)return null;
@@ -24,10 +24,11 @@ function render(){
   if(reviewButton)reviewButton.hidden=true;
   list.replaceChildren();
   button.disabled=true;
+  renderWriteStatus();
   try{
     const pending=pendingExcelReceipts();
     const plan=root.AjinMonthlyCarryover.withExcelDeposits(context(),pending);
-    lastSignature=JSON.stringify([plan.sourceMonth,plan.received,plan.items.length]);
+
     box.textContent=plan.sourceMonth+" 검침 "+plan.items.length+"건 → "+plan.targetMonth+" 초안\n"+
       "전월 청구분 입금 합계 "+money(plan.received)+" / 이월할 미수금 "+money(plan.receivables)+
       "\n입금 등록·취소·장부 동기화 후 이 계산은 자동 갱신됩니다."+
@@ -65,35 +66,55 @@ function render(){
       list.append(p);
     }
     if(reviewButton&&pending?.candidates?.length)reviewButton.hidden=false;
-    button.disabled=false;
+    button.disabled=saving;
     button.title="현재 화면의 계산 결과를 이월 초안으로 저장합니다.";
   }catch(e){
-    lastSignature="";
+
     box.textContent="이월 준비: "+String(e.message||e);
   }
 }
-async function exportNow(){
-  try{
-    const plan=root.AjinMonthlyCarryover.withExcelDeposits(context(),pendingExcelReceipts());
-    const reviewNotice=(plan.excelReviewError?"\n엑셀 입금 확인 오류: "+plan.excelReviewError+"\n확인되지 않은 입금은 제외하고 장부 기준으로만 생성합니다.":"")+
-      (plan.excelReviewWarnings.length?"\n보류 "+plan.excelReviewWarnings.length+"건은 추가 차감하지 않습니다.":"")+
-      (plan.excelPendingCount?"\n엑셀 미확정 입금 "+plan.excelPendingCount+"건 "+money(plan.excelPendingTotal)+" 포함 (장부는 변경하지 않음).":"");
-    const duplicates=plan.items.filter(i=>i.existing).length;
-    if(duplicates&&!confirm("다음 달 청구서가 이미 등록된 거래처 "+duplicates+"건이 있습니다.\n기존 장부를 변경하지 않고 초안만 저장할까요?"))return;
-    if(!confirm(plan.sourceMonth+" 검침에서 "+plan.targetMonth+" 초안을 생성할까요?\n"+
-      plan.sourceMonth+" 청구분 입금 "+money(plan.received)+" / 이월 미수 "+money(plan.receivables)+
-      "\n입금 날짜는 은행 문자 또는 원본 엑셀 기록 그대로 사용하며, 12월 새 검침값은 직접 입력해야 합니다.\n"+
-      "기존 검침 파일·입금 장부는 수정하지 않습니다."+reviewNotice))return;
-    const bytes=root.AjinXlsxLedger.exportCarryover(plan);
-    const blob=new Blob([bytes],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
-    const url=URL.createObjectURL(blob),a=document.createElement("a");
-    a.href=url;a.download="아진가스_검침이월_"+plan.sourceMonth+"_to_"+plan.targetMonth+".xlsx";
-    document.body.append(a);a.click();a.remove();
-    setTimeout(()=>URL.revokeObjectURL(url),30000);
-    el("carry-status").textContent+="\n초안 생성 완료 · 이후 전월 입금이 더 반영되면 다시 저장하세요.";
-  }catch(e){alert("이월 엑셀 생성 실패: "+String(e.message||e))}
+function renderWriteStatus(){
+  const c=root.AjinCarryoverContext?.(), status=el("carry-write-status"), job=c?.carryRequest;
+  if(!status||!job||c.file!==job.file)return;
+  if(c.workbookSheets.includes(job.targetSheet)){
+    status.textContent=job.targetSheet+" 시트가 원본에서 확인됐습니다.";
+  }else if(c.hash!==job.hash){
+    status.textContent="원본 버전이 변경됐습니다. 이월 내용을 확인한 뒤 다시 요청하세요.";
+  }
 }
-el("carry-export")?.addEventListener("click",exportNow);
+async function saveToOriginal(){
+  if(saving)return;
+  const status=el("carry-write-status"),button=el("carry-export");
+  try{
+    const c=root.AjinCarryoverContext?.();
+    const plan=root.AjinMonthlyCarryover.withExcelDeposits(context(),pendingExcelReceipts());
+    const [year,month]=plan.targetMonth.split("-").map(Number);
+    const targetSheet=year+"년 "+month+"월";
+    if(!c?.file||!c.hash)throw Error("동기화된 원본 XLSX를 먼저 연결하세요.");
+    if(c.workbookSheets.includes(targetSheet))throw Error(targetSheet+" 시트가 이미 있습니다.");
+    if(Object.keys(c.bills).some(k=>k.startsWith(plan.targetMonth+"|")))
+      throw Error("다음 달 청구서가 이미 등록되어 있습니다. 이월 전에 기존 청구서를 확인하세요.");
+    if(plan.excelReviewError)throw Error("엑셀 입금 확인 실패: "+plan.excelReviewError);
+    if(!root.AjinQueueOriginalCarryover)throw Error("웹앱을 새로고침하세요.");
+    const items=plan.items.map(item=>({
+      row:Number(item.sourceKey.split("|").at(-1)), previous:item.previousReading, rate:item.unitPrice,
+      arrears:item.arrears, ledgerKey:item.ledgerKey||"", received:item.received-(item.excelPending||0),
+      billTotal:item.source==="장부"?item.sourceTotal:null
+    }));
+    const request={id:new Date().toISOString()+"|"+crypto.randomUUID(),file:c.file,hash:c.hash,
+      sourceSheet:c.sheetName,sourceMonth:plan.sourceMonth,targetSheet,unit:c.unit,items};
+    if(!confirm(targetSheet+" 시트를 원본의 다음 위치에 추가할까요?\n"+
+      items.length+"건 / 이월 미수 "+money(plan.receivables)+
+      (plan.excelReviewWarnings.length?"\n보류 입금 "+plan.excelReviewWarnings.length+"건은 추가 차감하지 않습니다.":"")))return;
+    saving=true;button.disabled=true;
+    status.textContent="원본 이월 요청 전송 중…";
+    const synced=await root.AjinQueueOriginalCarryover(request);
+    status.textContent=synced?"갤럭시 앱에 이월 요청 전송 완료 · 원본 저장 대기":"이 기기에 요청을 저장했습니다. 동기화 상태를 확인하세요.";
+    renderWriteStatus();
+  }catch(e){status.textContent="원본 이월 보류: "+String(e.message||e)}
+  finally{saving=false;button.disabled=false;}
+}
+el("carry-export")?.addEventListener("click",saveToOriginal);
 el("carry-review-payments")?.addEventListener("click",()=>{
  el("excel-receipts-panel")?.scrollIntoView({behavior:"smooth",block:"start"});
  el("excel-receipts-apply")?.focus({preventScroll:true});
