@@ -75,17 +75,40 @@ function render(){
 }
 function renderWriteStatus(){
   const c=root.AjinCarryoverContext?.(), status=el("carry-write-status"), job=c?.carryRequest;
-  if(!status||!job||c.file!==job.file)return;
+  if(root.AjinOneDriveCarry?.isLinked()||!status||!job||c.file!==job.file)return;
   if(c.workbookSheets.includes(job.targetSheet)){
     status.textContent=job.targetSheet+" 시트가 원본에서 확인됐습니다.";
   }else if(c.hash!==job.hash){
     status.textContent="원본 버전이 변경됐습니다. 이월 내용을 확인한 뒤 다시 요청하세요.";
   }
 }
+async function saveDirectly(status){
+ const selected=root.AjinCarryoverContext?.();
+ const sourceMonth=String(selected?.sheetName||"").match(/^(\d{4})년\s*(\d{1,2})월$/);
+ if(!sourceMonth)throw Error("이월할 전월 검침 시트를 먼저 선택하세요.");
+ status.textContent="OneDrive 운영 원본에서 검침과 입금을 다시 읽는 중…";
+ const original=await root.AjinOneDriveCarry.open();
+ const read=await root.AjinCarryoverFromOneDrive(original.bytes,sourceMonth[1]+"-"+sourceMonth[2].padStart(2,"0"));
+ const {plan,bills}=read;
+ if(plan.excelReviewError)throw Error("엑셀 입금 확인 실패: "+plan.excelReviewError);
+ if(Object.keys(bills).some(k=>k.startsWith(plan.targetMonth+"|")))
+  throw Error("다음 달 청구서가 이미 등록되어 있습니다. 이월 전에 기존 청구서를 확인하세요.");
+ const bytes=await root.AjinOriginalCarryXlsx.patch(read.reader,read.source.name,plan,read.unit);
+ status.textContent="OneDrive 운영 원본에 다음 달 시트 저장 중…";
+ if(!root.AjinCarryLedgerUnchanged(read))throw Error("입금 장부가 변경되었습니다. 저장을 다시 요청하세요.");
+ await root.AjinOneDriveCarry.save(original,bytes);
+ status.textContent=plan.targetMonth+" 시트 OneDrive 원본 저장 완료 · "+plan.items.length+
+  "건 / 이월 미수 "+money(plan.receivables);
+}
 async function saveToOriginal(){
   if(saving)return;
   const status=el("carry-write-status"),button=el("carry-export");
   try{
+    saving=true;button.disabled=true;
+    if(root.AjinOneDriveCarry?.isLinked()){
+      await saveDirectly(status);
+      return;
+    }
     const c=root.AjinCarryoverContext?.();
     const plan=root.AjinMonthlyCarryover.withExcelDeposits(context(),pendingExcelReceipts());
     const [year,month]=plan.targetMonth.split("-").map(Number);
@@ -106,7 +129,6 @@ async function saveToOriginal(){
     if(!confirm(targetSheet+" 시트를 원본의 다음 위치에 추가할까요?\n"+
       items.length+"건 / 이월 미수 "+money(plan.receivables)+
       (plan.excelReviewWarnings.length?"\n보류 입금 "+plan.excelReviewWarnings.length+"건은 추가 차감하지 않습니다.":"")))return;
-    saving=true;button.disabled=true;
     status.textContent="원본 이월 요청 전송 중…";
     const synced=await root.AjinQueueOriginalCarryover(request);
     status.textContent=synced?"갤럭시 앱에 이월 요청 전송 완료 · 원본 저장 대기":"이 기기에 요청을 저장했습니다. 동기화 상태를 확인하세요.";
