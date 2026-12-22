@@ -2,6 +2,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
 const win={AjinPaymentMeta:{payerFor:p=>p?.payer||''}};
+vm.runInNewContext(fs.readFileSync('other-receipts.js','utf8'),{window:win});
 vm.runInNewContext(fs.readFileSync('auto-pay.js','utf8'),{window:win});
 const {plan}=win.AjinAutoPay;
 const key='2026-12|아진상회|3';
@@ -48,3 +49,19 @@ assert.equal(plan([receipt(20,30000)],novemberInvoice).additions[0]?.key,'2026-1
 const strange=base();
 assert.equal(plan([{...receipt(11),bank_date:'garbage'}],strange).additions.length,0,'invalid date must not post');
 console.log('Auto pay: unique invoice, opt-in safety boundaries, duplicate, overpay, name collision - PASS');
+
+const archivedSms=receipt(21);
+const archivedSignature=win.AjinAutoPay.receiptSignature(archivedSms);
+const other=win.AjinOtherReceipts;
+const archivedRecord={date:archivedSms.bank_date,account:archivedSms.account_mask,name:archivedSms.payer,amount:archivedSms.amount};
+const archived=other.exclude(base(),archivedRecord,'2026-12-22T10:00:00.000Z');
+assert.equal(archived.payments.length,1);
+a=plan([archivedSms],archived);
+assert.equal(a.additions.length,0);
+assert.equal(a.skipped[0]?.reason,'등록 제외');
+assert.throws(()=>other.save(archived,archivedRecord,'테스트','상호'),/먼저 복원/);
+const restored=other.restoreExcluded(archived,archivedSignature,'2026-12-22T10:01:00.000Z');
+assert.equal(other.isExcluded(restored,archivedSignature),false);
+assert.equal(restored.payments.length,1,'restoring a message must not post a payment');
+assert.equal(plan([archivedSms],restored).additions.length,1,'restored state no longer blocks the posting planner');
+assert.throws(()=>other.exclude({...archived,payments:[...archived.payments,{signature:archivedSignature}]},archivedRecord),/이미 등록된/);

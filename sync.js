@@ -65,6 +65,9 @@ function mergeBooks(local,remote){
   }
   const other=window.AjinOtherReceipts;
   if(!other&&(local.otherPayers||remote.otherPayers||local.otherReceipts||remote.otherReceipts))throw Error("별도 입금 동기화 모듈이 없습니다. 새로고침하세요.");
+  const hasExclusions=local.smsExclusions||remote.smsExclusions;
+  if(hasExclusions&&!other)throw Error("등록 제외 동기화 모듈이 없습니다. 새로고침하세요.");
+  const smsExclusions=hasExclusions?other.mergeMap(remote.smsExclusions,local.smsExclusions):null;
   const otherPayers=other?.mergeMap(remote.otherPayers,local.otherPayers);
   const otherReceipts=other?.mergeReceipts(remote.otherReceipts,local.otherReceipts);
   if(otherReceipts&&merged.some(p=>p.signature&&Object.prototype.hasOwnProperty.call(otherReceipts,p.signature)))throw Error("같은 입금 문자가 검침 장부와 별도 입금에 동시에 등록되어 있습니다. 확인하세요.");
@@ -74,7 +77,7 @@ function mergeBooks(local,remote){
   if((local.excelWrites||remote.excelWrites)&&!excelWrites)throw Error('원본 반영 요청 모듈이 없습니다.');
   const carry=[remote.excelCarryRequest,local.excelCarryRequest].filter(r=>typeof r?.id==="string")
     .sort((a,b)=>b.id.localeCompare(a.id))[0];
-  return {...remote,...local,bills,payments:merged,payerMap,...(carry?{excelCarryRequest:carry}:{}),...(excelWrites?{excelWrites}:{}),...(meterEdits?{meterEdits}:{}),...(otherPayers&&(local.otherPayers||remote.otherPayers)?{otherPayers}:{}),...(otherReceipts&&(local.otherReceipts||remote.otherReceipts)?{otherReceipts}:{})};
+  return {...remote,...local,bills,payments:merged,payerMap,...(smsExclusions?{smsExclusions}:{}),...(carry?{excelCarryRequest:carry}:{}),...(excelWrites?{excelWrites}:{}),...(meterEdits?{meterEdits}:{}),...(otherPayers&&(local.otherPayers||remote.otherPayers)?{otherPayers}:{}),...(otherReceipts&&(local.otherReceipts||remote.otherReceipts)?{otherReceipts}:{})};
 }
 const stable=x=>JSON.stringify(x,(_,v)=>v&&typeof v==="object"&&!Array.isArray(v)?Object.fromEntries(Object.entries(v).sort(([a],[b])=>a.localeCompare(b))):v);
 window.AjinSync={

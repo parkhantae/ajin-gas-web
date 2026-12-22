@@ -1,4 +1,4 @@
-/* V6.0: separate non-meter receipts, never modify bills or meter payments. */
+/* SMS classifications for separate receipts and excluded messages. */
 (function(root){
 "use strict";
 const own=(o,k)=>Object.prototype.hasOwnProperty.call(o||{},k);
@@ -6,10 +6,24 @@ const payerKey=s=>String(s||"").normalize("NFC").trim().replace(/\s+/g," ").toLo
 const sig=r=>[r.date,r.account,Number(r.amount),r.name].join("|");
 const alias=(book,name)=>{const k=payerKey(name);return k&&own(book.otherPayers,k)?book.otherPayers[k]:null;};
 const receipt=(book,signature)=>own(book.otherReceipts,signature)?book.otherReceipts[signature]:null;
+const isExcluded=(book,signature)=>own(book.smsExclusions,signature)&&book.smsExclusions[signature]?.excluded===true;
+function exclude(book,r,at=new Date().toISOString()){
+ const signature=sig(r);
+ if((book.payments||[]).some(p=>p.signature===signature)||receipt(book,signature))
+  throw Error("이미 등록된 입금 문자입니다.");
+ const entry={date:r.date,account:r.account,amount:Number(r.amount),name:r.name,excluded:true,updatedAt:at};
+ return {...book,smsExclusions:{...book.smsExclusions,[signature]:entry}};
+}
+function restoreExcluded(book,signature,at=new Date().toISOString()){
+ if(!isExcluded(book,signature))return book;
+ const entry={...book.smsExclusions[signature],excluded:false,updatedAt:at};
+ return {...book,smsExclusions:{...book.smsExclusions,[signature]:entry}};
+}
 function save(book,r,label,type,at){
  const name=String(r.name||"").trim(),key=payerKey(name),display=String(label||"").trim();
  if(!key||!display||display.length>100||!["상호","개인"].includes(type)||!Number.isSafeInteger(Number(r.amount))||Number(r.amount)<=0||!r.date)throw Error("입금자·표시 이름·금액을 확인하세요.");
  const signature=sig(r);
+ if(isExcluded(book,signature))throw Error("제외 내역에서 이 문자를 먼저 복원하세요.");
  if((book.payments||[]).some(p=>p.signature===signature))throw Error("이미 체적검침 입금 장부에 등록된 문자입니다.");
  const prior=receipt(book,signature);
  if(prior)throw Error("이미 별도 입금으로 등록됐습니다.");
@@ -37,5 +51,5 @@ function mergeReceipts(a,b){
   if(!p)out[k]=v;
  }return out;
 }
-root.AjinOtherReceipts={payerKey,sig,alias,receipt,save,changeAlias,mergeMap,mergeReceipts};
+root.AjinOtherReceipts={payerKey,sig,alias,receipt,save,changeAlias,mergeMap,mergeReceipts,isExcluded,exclude,restoreExcluded};
 })(window);
