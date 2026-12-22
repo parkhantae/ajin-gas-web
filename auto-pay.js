@@ -9,7 +9,7 @@
     typeof p?.payer==="string"?p.payer.trim():""
   );
   function receiptSignature(r){
-    return [r.bank_date,r.account_mask,r.amount,r.payer].join("|");
+    return [r.bank_date,r.account_mask,Number(r.amount),r.payer].join("|");
   }
   function resolve(r,book,payments){
     if(!r||!validAmount(r.amount)||!/^([01]\d)\/([0-3]\d) ([0-2]\d):[0-5]\d$/.test(String(r.bank_date||""))||
@@ -18,6 +18,7 @@
     }
     const sig=receiptSignature(r);
     const other=root.AjinOtherReceipts;
+    if(other?.isExcluded(book,sig))return {reason:"등록 제외"};
     if(other&&(other.receipt(book,sig)||(other.alias(book,r.payer)&&other.alias(book,r.payer).type!=="해제")))return {reason:"체적검침 외 별도 입금"};
     if(payments.some(p=>p.signature===sig))return {reason:"중복 입금 문자"};
     const aliases=book.payerMap||{};
