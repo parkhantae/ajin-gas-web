@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><meta charset="utf-8"><script>(function(){try{const h=new URLSearchParams(location.hash.slice(1));if(h.get('type')==='recovery'&&h.get('access_token'))location.replace(new URL('./reset.html',location.href).pathname+location.search+location.hash);}catch(_){}})();</script><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#17334b"><meta name="referrer" content="no-referrer"><meta name="description" content="아진가스 검침·청구서·입금관리"><link rel="manifest" href="./manifest.webmanifest?v=74"><script>window.ajinInstallPrompt=null;window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();window.ajinInstallPrompt=e;const t=document.getElementById("pwa-install-status");if(t)t.textContent="설치 준비 완료";});</script><link rel="icon" type="image/svg+xml" href="./icon.svg"><title>아진가스 스마트 청구서 V7.6.1</title><meta name="application-version" content="7.6.1"><style> *{box-sizing:border-box}body{margin:0;background:#eef2f6;font:16px system-ui,sans-serif;color:#182738}header{background:#17334b;color:white;padding:20px}main{max-width:1100px;margin:auto;padding:16px;display:grid;grid-template-columns:1fr 1fr;gap:16px}section{background:white;padding:16px;border-radius:12px}label{display:block;margin:12px 0 4px;font-weight:600}input,select,button{font:inherit;padding:10px;border:1px solid #b9c5cf;border-radius:7px;width:100%;min-width:0}button{background:#17334b;color:white;margin-top:8px;cursor:pointer}button.yellow{background:#fee500;color:#222}canvas{width:100%;height:auto;border:1px solid #ddd}.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}small{color:#536579}#status{white-space:pre-wrap;color:#a33} .infohint{border-left:4px solid #167f4a;background:#eaf7f0;padding:12px;border-radius:8px;line-height:1.6}.sms-card{border:1px solid #c5d4dc;border-radius:12px;padding:14px;margin:12px 0;background:#fbfdff}.sms-card h4{margin:0 0 8px;font-size:18px}.sms-card .summary{margin:8px 0 12px;color:#26455c}.sms-card label{font-size:15px}.sms-card button{margin-top:10px}.sms-card button:disabled{opacity:.5;cursor:not-allowed}.sms-note{font-size:14px;color:#526573;line-height:1.5}.sms-preview{border-radius:8px;padding:10px;background:#edf7f0;margin-top:9px;font-size:16px;line-height:1.65;white-space:pre-line}.sms-status{font-weight:700;color:#09683d}.sms-warn{color:#9a472c}.sms-record-balance{font-size:20px;font-weight:800}@media(max-width:720px){main{grid-template-columns:1fr}} @media print{header,#controls,#actions{display:none}main{display:block;padding:0}section{padding:0}canvas{width:100%;max-height:95vh;object-fit:contain;border:0}}</style><style>
+<!doctype html><html lang="ko"><meta charset="utf-8"><script>(function(){try{const h=new URLSearchParams(location.hash.slice(1));if(h.get('type')==='recovery'&&h.get('access_token'))location.replace(new URL('./reset.html',location.href).pathname+location.search+location.hash);}catch(_){}})();</script><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#17334b"><meta name="referrer" content="no-referrer"><meta name="description" content="아진가스 검침·청구서·입금관리"><link rel="manifest" href="./manifest.webmanifest?v=74"><script>window.ajinInstallPrompt=null;window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();window.ajinInstallPrompt=e;const t=document.getElementById("pwa-install-status");if(t)t.textContent="설치 준비 완료";});</script><link rel="icon" type="image/svg+xml" href="./icon.svg"><title>아진가스 스마트 청구서 V7.6.2</title><meta name="application-version" content="7.6.2"><style> *{box-sizing:border-box}body{margin:0;background:#eef2f6;font:16px system-ui,sans-serif;color:#182738}header{background:#17334b;color:white;padding:20px}main{max-width:1100px;margin:auto;padding:16px;display:grid;grid-template-columns:1fr 1fr;gap:16px}section{background:white;padding:16px;border-radius:12px}label{display:block;margin:12px 0 4px;font-weight:600}input,select,button{font:inherit;padding:10px;border:1px solid #b9c5cf;border-radius:7px;width:100%;min-width:0}button{background:#17334b;color:white;margin-top:8px;cursor:pointer}button.yellow{background:#fee500;color:#222}canvas{width:100%;height:auto;border:1px solid #ddd}.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}small{color:#536579}#status{white-space:pre-wrap;color:#a33} .infohint{border-left:4px solid #167f4a;background:#eaf7f0;padding:12px;border-radius:8px;line-height:1.6}.sms-card{border:1px solid #c5d4dc;border-radius:12px;padding:14px;margin:12px 0;background:#fbfdff}.sms-card h4{margin:0 0 8px;font-size:18px}.sms-card .summary{margin:8px 0 12px;color:#26455c}.sms-card label{font-size:15px}.sms-card button{margin-top:10px}.sms-card button:disabled{opacity:.5;cursor:not-allowed}.sms-payment-kind{margin-bottom:12px}.sms-payment-kind button{font-size:14px}.sms-payment-kind button[aria-pressed="false"]{background:#fff;color:#17334b}.sms-payment-kind button[aria-pressed="true"]{font-weight:700}.sms-note{font-size:14px;color:#526573;line-height:1.5}.sms-preview{border-radius:8px;padding:10px;background:#edf7f0;margin-top:9px;font-size:16px;line-height:1.65;white-space:pre-line}.sms-status{font-weight:700;color:#09683d}.sms-warn{color:#9a472c}.sms-record-balance{font-size:20px;font-weight:800}@media(max-width:720px){main{grid-template-columns:1fr}} @media print{header,#controls,#actions{display:none}main{display:block;padding:0}section{padding:0}canvas{width:100%;max-height:95vh;object-fit:contain;border:0}}</style><style>
 .ajin-shortcuts{display:flex;gap:8px;overflow-x:auto;position:sticky;top:0;z-index:30;background:#e7edf3;border-bottom:1px solid #c3cfdb;padding:8px 12px;scrollbar-width:thin}
 .ajin-shortcuts a{flex:none;text-decoration:none;background:white;color:#153c5a;border:1px solid #bdccd8;border-radius:20px;padding:8px 13px;font-weight:650;font-size:14px}
 html{scroll-behavior:smooth}#cloud-box,#smsqueue,#balancepanel,#actions{scroll-margin-top:65px}
@@ -10,7 +10,7 @@ html{scroll-behavior:smooth}#cloud-box,#smsqueue,#balancepanel,#actions{scroll-m
 .cloud-status{white-space:pre-line;line-height:1.5;padding:10px;background:white;border-radius:8px;margin:10px 0;font-size:14px}
 .cloud-box button:disabled{opacity:.4}.cloud-help{color:#40586d;font-size:14px;line-height:1.6}
 @media(max-width:640px){.cloud-row{grid-template-columns:1fr}}
-</style><style>.excel-storage-note{background:#eef8f0;border-left:4px solid #198454;border-radius:5px;padding:9px 11px;color:#185537;font-size:14px;line-height:1.6;margin:8px 0}.excel-storage-note.warning{background:#fff6eb;border-color:#c77b21;color:#7b440b}.excel-forget{background:#f5f7f9;color:#3b4c5a;font-size:13px;max-width:180px;padding:7px;margin:0 0 12px;border-color:#cbd5df}</style><style>.excel-link-box{border:1px solid #b6cbdc;border-radius:10px;padding:12px;background:#f4faff;margin:12px 0}.excel-link-box strong{font-size:15px}.excel-link-box .pair button{font-size:14px}.excel-linked-balance{margin-top:8px;background:#eef7ff;border-left:4px solid #346f9e;padding:9px;border-radius:6px;font-size:14px;line-height:1.6}</style><style>#excel-amount-changes[hidden]{display:none}#excel-original-status{font-size:13px}</style><style>.payment-admin-row{border-bottom:1px solid #dce4ed;padding:10px 0;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}.payment-admin-info{flex:1;min-width:200px;font-size:14px;line-height:1.6}.payment-admin-row button{width:auto;min-width:120px;margin:0}.payment-void{color:#a33;text-decoration:line-through}</style><style>.receivables-panel{border:1px solid #cfdae5;border-radius:12px;background:#f9fcff;padding:14px;margin:16px 0}.receivables-panel h3{margin:0 0 10px}.receivables-summary{white-space:pre-line;line-height:1.7;font-weight:700;padding:10px;background:#fff;border-radius:8px}.receivables-table{width:100%;border-collapse:collapse;font-size:14px;margin-top:10px}.receivables-table th,.receivables-table td{border-bottom:1px solid #dce4ed;padding:8px 6px;text-align:left}.receivables-table th:nth-child(3),.receivables-table td:nth-child(3){text-align:right}.receivables-overdue{color:#a33;font-weight:700}.sms-filter{display:flex;gap:8px;align-items:center;font-weight:600;margin:7px 0}.sms-filter input{width:20px;height:20px;min-width:20px}.sms-stats{font-weight:700;color:#134d76;padding:7px 0}#receivables{scroll-margin-top:65px}@media(max-width:580px){.receivables-panel{padding:10px}.receivables-table{font-size:12px}.receivables-table th,.receivables-table td{padding:6px 3px}}</style><style>.ledger-state{background:#fff;border:1px solid #d6e2ed;border-radius:9px;padding:11px;margin:10px 0;font-weight:650;line-height:1.65;font-size:14px;white-space:pre-line}.remember-choice{display:flex;align-items:center;gap:9px;font-size:14px;margin:8px 0 12px;cursor:pointer}.remember-choice input{width:19px;height:19px;min-width:19px;padding:0;margin:0}</style><header><strong>아진가스 · 스마트 청구서 V7.6.1 · 웹앱</strong><div>검침 엑셀 → 고객별 청구서 → 공유</div><div id="pwa-install-panel"><button id="pwa-install" type="button" style="background:#fff;color:#17334b;max-width:260px">아진가스 앱 설치</button><div id="pwa-install-status" role="status" style="font-size:13px;margin-top:6px">Chrome에서 앱 설치 또는 홈 화면 추가</div></div></header><nav class="ajin-shortcuts" aria-label="빠른 메뉴"><a href="#controls">검침·청구</a><a href="#cloud-box">클라우드</a><a href="#smsqueue">입금 문자</a><a href="#receivables">미수금 현황</a><a href="#balancepanel">잔액</a><a href="#actions">청구서 발송</a></nav><main><section id="controls"><label>체적 검침 엑셀 (.xlsx)</label><small>자동 연동은 아래 [원본 엑셀 파일 연결]을 사용하세요. 일반 파일 선택은 복사본을 읽습니다.</small><input id="file" type="file" accept=".xlsx"><div id="excel-cache-status" class="excel-storage-note" role="status" aria-live="polite">마지막으로 보관한 엑셀을 확인 중입니다…</div><button id="excel-forget" class="excel-forget" type="button">저장된 엑셀 지우기</button>
+</style><style>.excel-storage-note{background:#eef8f0;border-left:4px solid #198454;border-radius:5px;padding:9px 11px;color:#185537;font-size:14px;line-height:1.6;margin:8px 0}.excel-storage-note.warning{background:#fff6eb;border-color:#c77b21;color:#7b440b}.excel-forget{background:#f5f7f9;color:#3b4c5a;font-size:13px;max-width:180px;padding:7px;margin:0 0 12px;border-color:#cbd5df}</style><style>.excel-link-box{border:1px solid #b6cbdc;border-radius:10px;padding:12px;background:#f4faff;margin:12px 0}.excel-link-box strong{font-size:15px}.excel-link-box .pair button{font-size:14px}.excel-linked-balance{margin-top:8px;background:#eef7ff;border-left:4px solid #346f9e;padding:9px;border-radius:6px;font-size:14px;line-height:1.6}</style><style>#excel-amount-changes[hidden]{display:none}#excel-original-status{font-size:13px}</style><style>.payment-admin-row{border-bottom:1px solid #dce4ed;padding:10px 0;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}.payment-admin-info{flex:1;min-width:200px;font-size:14px;line-height:1.6}.payment-admin-row button{width:auto;min-width:120px;margin:0}.payment-void{color:#a33;text-decoration:line-through}</style><style>.receivables-panel{border:1px solid #cfdae5;border-radius:12px;background:#f9fcff;padding:14px;margin:16px 0}.receivables-panel h3{margin:0 0 10px}.receivables-summary{white-space:pre-line;line-height:1.7;font-weight:700;padding:10px;background:#fff;border-radius:8px}.receivables-table{width:100%;border-collapse:collapse;font-size:14px;margin-top:10px}.receivables-table th,.receivables-table td{border-bottom:1px solid #dce4ed;padding:8px 6px;text-align:left}.receivables-table th:nth-child(3),.receivables-table td:nth-child(3){text-align:right}.receivables-overdue{color:#a33;font-weight:700}.sms-filter{display:flex;gap:8px;align-items:center;font-weight:600;margin:7px 0}.sms-filter input{width:20px;height:20px;min-width:20px}.sms-stats{font-weight:700;color:#134d76;padding:7px 0}#receivables{scroll-margin-top:65px}@media(max-width:580px){.receivables-panel{padding:10px}.receivables-table{font-size:12px}.receivables-table th,.receivables-table td{padding:6px 3px}}</style><style>.ledger-state{background:#fff;border:1px solid #d6e2ed;border-radius:9px;padding:11px;margin:10px 0;font-weight:650;line-height:1.65;font-size:14px;white-space:pre-line}.remember-choice{display:flex;align-items:center;gap:9px;font-size:14px;margin:8px 0 12px;cursor:pointer}.remember-choice input{width:19px;height:19px;min-width:19px;padding:0;margin:0}</style><header><strong>아진가스 · 스마트 청구서 V7.6.2 · 웹앱</strong><div>검침 엑셀 → 고객별 청구서 → 공유</div><div id="pwa-install-panel"><button id="pwa-install" type="button" style="background:#fff;color:#17334b;max-width:260px">아진가스 앱 설치</button><div id="pwa-install-status" role="status" style="font-size:13px;margin-top:6px">Chrome에서 앱 설치 또는 홈 화면 추가</div></div></header><nav class="ajin-shortcuts" aria-label="빠른 메뉴"><a href="#controls">검침·청구</a><a href="#cloud-box">클라우드</a><a href="#smsqueue">입금 문자</a><a href="#receivables">미수금 현황</a><a href="#balancepanel">잔액</a><a href="#actions">청구서 발송</a></nav><main><section id="controls"><label>체적 검침 엑셀 (.xlsx)</label><small>자동 연동은 아래 [원본 엑셀 파일 연결]을 사용하세요. 일반 파일 선택은 복사본을 읽습니다.</small><input id="file" type="file" accept=".xlsx"><div id="excel-cache-status" class="excel-storage-note" role="status" aria-live="polite">마지막으로 보관한 엑셀을 확인 중입니다…</div><button id="excel-forget" class="excel-forget" type="button">저장된 엑셀 지우기</button>
 <div class="excel-link-box">
   <strong>휴대폰·컴퓨터 원본 엑셀 자동 연동</strong>
   <button id="excel-connect-original" type="button">원본 엑셀 파일 연결 (자동 변경·입금 반영)</button>
@@ -686,16 +686,22 @@ window.AjinCarryoverContext=()=>({rows,file:activeWorkbookName,hash:activeWorkbo
   const isOther=r=>!db.payments.some(p=>p.signature===signature(r))&&(otherSaved(r)||otherAlias(r));
   function changeBook(next){const before=db;db=next;if(!persist()){db=before;return false}return true;}
   function otherForm(r,card,known=null){
-    const wrap=document.createElement('details');wrap.open=!!known;
-    const summary=document.createElement('summary');summary.textContent=known?'별도 입금 확인·저장':'체적검침 외 입금으로 등록';wrap.append(summary);
+    const wrap=document.createElement(known?'details':'div');
+    if(known){
+      wrap.open=true;
+      const summary=document.createElement('summary');
+      summary.textContent='체적검침 외 입금 확인';
+      wrap.append(summary);
+    }
     const name=document.createElement('input');name.placeholder='표시할 상호 또는 개인 이름';name.value=known?.label||'';
     const type=document.createElement('select');type.add(new Option('상호','상호'));type.add(new Option('개인','개인'));type.value=known?.type||'상호';
-    const button=document.createElement('button');button.type='button';button.textContent='이름 기억하고 별도 입금 저장';
+    const button=document.createElement('button');button.type='button';button.textContent='체적검침 외 입금 등록 · '+money(r.amount);
     button.onclick=()=>{try{if(!name.value.trim())return alert('표시할 이름을 입력하세요.');
       if(!confirm(r.name+' → '+name.value.trim()+' / '+money(r.amount)+'\n별도 입금으로 저장하며 검침 잔액은 변경하지 않습니다.'))return;
       if(changeBook(other.save(db,r,name.value,type.value)))render();
     }catch(e){alert(e.message)}};
     wrap.append(name,type,button);card.append(wrap);
+    return wrap;
   }
   function renderOther(){
     const list=$('other-list'),aliasList=$('other-alias-list'),q=$('other-search').value.trim().toLowerCase();
@@ -710,7 +716,7 @@ window.AjinCarryoverContext=()=>({rows,file:activeWorkbookName,hash:activeWorkbo
       const d=document.createElement('div');d.textContent=r.date+' · 실제 입금자 '+r.name+' · 자동 분류 (저장 전)';card.append(h,d);otherForm(r,card,a);list.append(card);
     }
     for(const [k,items] of grouped){const detail=document.createElement('details');detail.open=true;const title=document.createElement('summary');
-      title.textContent=items[0].label+' ('+items[0].type+') · '+items.length+'건 · '+money(items.reduce((s,p)=>s+p.amount,0));detail.append(title);
+      title.textContent='체적검침 외 입금 등록 완료 · '+items[0].label+' ('+items[0].type+') · '+items.length+'건 · '+money(items.reduce((s,p)=>s+p.amount,0));detail.append(title);
       for(const p of items){const d=document.createElement('div');d.textContent=p.date+' · '+p.payer+' · '+money(p.amount);detail.append(d);}list.append(detail);
     }
     for(const a of Object.values(db.otherPayers||{}).filter(x=>x.type!=='해제'&&match(x))){
@@ -743,10 +749,34 @@ window.AjinCarryoverContext=()=>({rows,file:activeWorkbookName,hash:activeWorkbo
       if(already){
         const row=db.bills[already.key]||{};
         const done=document.createElement('div');done.className='sms-status';
-        done.textContent=`${already.voided?'취소된 입금 · 다시 자동 반영하지 않음':'✓ 등록 완료'} · ${row.name||already.key} · ${money(already.amount)} · 입금자: ${paymentPayer(already)}`;
+        done.textContent=`${already.voided?'취소된 입금 · 다시 자동 반영하지 않음':'✓ 체적검침 입금 등록 완료'} · ${row.name||already.key} · ${money(already.amount)} · 입금자: ${paymentPayer(already)}`;
         card.appendChild(done);out.appendChild(card);return;
       }
-      otherForm(r,card);
+      const kind=document.createElement('div');
+      kind.className='pair sms-payment-kind';
+      kind.setAttribute('role','group');
+      kind.setAttribute('aria-label','입금 종류 선택');
+      const meterChoice=document.createElement('button');
+      meterChoice.type='button';meterChoice.textContent='체적검침 입금';
+      const otherChoice=document.createElement('button');
+      otherChoice.type='button';otherChoice.textContent='체적검침 외 입금';
+      kind.append(meterChoice,otherChoice);
+      const category=document.createElement('div');
+      category.setAttribute('role','status');
+      card.append(kind,category);
+      const otherFields=otherForm(r,card);
+      const meterForm=document.createElement('div');
+      card.append(meterForm);
+      function selectKind(isSeparate){
+        meterChoice.setAttribute('aria-pressed',String(!isSeparate));
+        otherChoice.setAttribute('aria-pressed',String(isSeparate));
+        category.textContent='등록할 종류 · '+(isSeparate?otherChoice.textContent:meterChoice.textContent);
+        meterForm.hidden=isSeparate;
+        otherFields.hidden=!isSeparate;
+      }
+      meterChoice.addEventListener('click',()=>selectKind(false));
+      otherChoice.addEventListener('click',()=>selectKind(true));
+      selectKind(false);
       if(!rows.length && Object.keys(db.bills||{}).length){
         // V3.9: registered bills can receive a confirmed payment without reimporting Excel.
         const bills=Object.entries(db.bills).filter(([k,b])=>
@@ -756,21 +786,21 @@ window.AjinCarryoverContext=()=>({rows,file:activeWorkbookName,hash:activeWorkbo
         if(bills.length){
           const label=document.createElement('label');
           label.textContent='등록된 청구서에서 실제 입금 거래처 선택';
-          card.appendChild(label);
+          meterForm.appendChild(label);
           const search=document.createElement('input');
           search.placeholder='상호 또는 청구월 검색';
-          card.appendChild(search);
+          meterForm.appendChild(search);
           const select=document.createElement('select');
           select.setAttribute('aria-label','실제 입금 거래처 선택');
-          card.appendChild(select);
+          meterForm.appendChild(select);
           const preview=document.createElement('div');
-          preview.className='sms-preview';card.appendChild(preview);
+          preview.className='sms-preview';meterForm.appendChild(preview);
           const btn=document.createElement('button');
-          btn.textContent='선택한 청구서에 '+money(r.amount)+' 입금 반영';
-          btn.disabled=true;card.appendChild(btn);
+          btn.textContent='체적검침 입금 등록 · '+money(r.amount);
+          btn.disabled=true;meterForm.appendChild(btn);
           const help=document.createElement('p');help.className='sms-note';
           help.textContent='검침 엑셀 없이 처리할 수 있습니다. 은행 입금과 청구월·거래처를 확인한 뒤 등록하세요.';
-          card.appendChild(help);
+          meterForm.appendChild(help);
           function billOptions(){
             const previous=select.value;
             const term=norm(search.value);
@@ -800,14 +830,14 @@ window.AjinCarryoverContext=()=>({rows,file:activeWorkbookName,hash:activeWorkbo
             if(suggestion.keys.length===1){select.value=suggestion.keys[0];billPreview();}
             const hint=document.createElement('p');hint.className='sms-note';
             hint.textContent=(suggestion.source==='alias'?'이전에 확인한 거래처 연결':'입금자명과 거래처명 일치')+' · '+suggestion.keys.length+'건 추천'+(suggestion.keys.length===1?' (선택됨 · 최종 확인 필요)':' (청구월을 직접 선택하세요)');
-            card.insertBefore(hint,preview);
+            meterForm.insertBefore(hint,preview);
           }
           btn.addEventListener('click',()=>{
             const k=select.value,b=db.bills[k];
             if(!b)return alert('청구서를 선택하세요.');
             if(db.payments.some(p=>p.signature===sig)){render();return alert('이미 처리한 입금 문자입니다.');}
             const after=b.total-paid(k)-Number(r.amount);
-            const question=b.name+' / '+b.month+'에 '+money(r.amount)+' 입금을 등록합니까?'+
+            const question=b.name+' / '+b.month+'에 '+money(r.amount)+' 체적검침 입금을 등록합니까?'+
               '\n처리 후 잔액 '+money(after)+'\n실제 은행 거래내역을 확인하세요.';
             if(!confirm(question))return;
             if(after<0&&!confirm('초과 입금이 발생합니다. 그래도 등록하시겠습니까?'))return;
@@ -822,7 +852,7 @@ window.AjinCarryoverContext=()=>({rows,file:activeWorkbookName,hash:activeWorkbo
               return;
             }
             refresh();render();
-            $('saveinfo').textContent='입금 반영 완료 · '+b.name+' · '+money(r.amount)+' · 입금자: '+r.name+' · 남은 잔액 '+money(after);
+            $('saveinfo').textContent='체적검침 입금 등록 완료 · '+b.name+' · '+money(r.amount)+' · 입금자: '+r.name+' · 남은 잔액 '+money(after);
             $('balancepanel').scrollIntoView({behavior:'smooth',block:'center'});
           });
           out.appendChild(card);return;
@@ -831,15 +861,15 @@ window.AjinCarryoverContext=()=>({rows,file:activeWorkbookName,hash:activeWorkbo
       if(!rows.length){
         const warn=document.createElement('div');warn.className='sms-warn';
         warn.textContent='검침 엑셀을 불러오거나 청구서를 먼저 등록하세요.';
-        card.appendChild(warn);out.appendChild(card);return;
+        meterForm.appendChild(warn);out.appendChild(card);return;
       }
-      const label=document.createElement('label');label.textContent='실제 입금 거래처 검색';card.appendChild(label);
-      const search=document.createElement('input');search.placeholder='상호 또는 고객 이름 입력 (예: 거래처명)';search.setAttribute('aria-label','거래처 검색');card.appendChild(search);
-      const select=document.createElement('select');select.setAttribute('aria-label','등록할 거래처 선택');card.appendChild(select);
-      const preview=document.createElement('div');preview.className='sms-preview';preview.textContent='거래처를 선택하면 입금 반영 후 잔액을 보여줍니다.';card.appendChild(preview);
-      const btn=document.createElement('button');btn.textContent='이 거래처에 '+money(r.amount)+' 입금 반영';btn.disabled=true;card.appendChild(btn);
+      const label=document.createElement('label');label.textContent='실제 입금 거래처 검색';meterForm.appendChild(label);
+      const search=document.createElement('input');search.placeholder='상호 또는 고객 이름 입력 (예: 거래처명)';search.setAttribute('aria-label','거래처 검색');meterForm.appendChild(search);
+      const select=document.createElement('select');select.setAttribute('aria-label','등록할 거래처 선택');meterForm.appendChild(select);
+      const preview=document.createElement('div');preview.className='sms-preview';preview.textContent='거래처를 선택하면 입금 반영 후 잔액을 보여줍니다.';meterForm.appendChild(preview);
+      const btn=document.createElement('button');btn.textContent='체적검침 입금 등록 · '+money(r.amount);btn.disabled=true;meterForm.appendChild(btn);
       const note=document.createElement('p');note.className='sms-note';
-      note.textContent='입금자가 거래처명과 달라도 가능합니다. 은행 거래내역과 거래처를 확인한 뒤에만 반영하세요.';card.appendChild(note);
+      note.textContent='입금자가 거래처명과 달라도 가능합니다. 은행 거래내역과 거래처를 확인한 뒤에만 반영하세요.';meterForm.appendChild(note);
 
       function options(q=''){
         const active=select.value;
@@ -874,7 +904,7 @@ window.AjinCarryoverContext=()=>({rows,file:activeWorkbookName,hash:activeWorkbo
         if(suggestion.indices.length===1){select.value=String(suggestion.indices[0]);updatePreview();}
         const hint=document.createElement('p');hint.className='sms-note';
         hint.textContent=(suggestion.source==='alias'?'이전에 확인한 거래처 연결':'입금자명과 거래처명 일치')+' · '+suggestion.indices.length+'건 추천'+(suggestion.indices.length===1?' (선택됨 · 최종 확인 필요)':' (검침 행을 직접 선택하세요)');
-        card.insertBefore(hint,preview);
+        meterForm.insertBefore(hint,preview);
       }else options('');
       btn.addEventListener('click',()=>{
         if(select.value==='')return alert('실제 거래처를 먼저 선택하세요.');
@@ -894,7 +924,7 @@ window.AjinCarryoverContext=()=>({rows,file:activeWorkbookName,hash:activeWorkbo
           db.payerMap=db.payerMap||{};
           db.payerMap[norm(r.name)]=row.B;
           persist();
-          $('saveinfo').textContent=`입금 반영 완료: ${row.B} / ${money(r.amount)} / 입금자: ${r.name} / 남은 잔액 ${money(Number($('total').value)-paid(effectiveKey()))}`;
+          $('saveinfo').textContent=`체적검침 입금 등록 완료 · ${row.B} / ${money(r.amount)} / 입금자: ${r.name} / 남은 잔액 ${money(Number($('total').value)-paid(effectiveKey()))}`;
           render();
           $('balancepanel').scrollIntoView({behavior:'smooth',block:'center'});
         }
@@ -1197,7 +1227,7 @@ window.AjinCarryoverContext=()=>({rows,file:activeWorkbookName,hash:activeWorkbo
       out.textContent='최신 장부와 원본 엑셀 대조 중…';
       if(!await syncCtl.sync(true))throw Error('장부 동기화 확인 필요');
       if(!await cloudExcel.refresh())throw Error('최신 클라우드 엑셀 확인 필요 · 다시 시도하세요.');
-      if(typeof window.AjinExcelWrites?.recover!=='function')throw Error('원본 누락 확인 모듈이 이전 버전입니다. 인터넷 연결 상태에서 V7.6.1 페이지를 다시 여세요.');
+      if(typeof window.AjinExcelWrites?.recover!=='function')throw Error('원본 누락 확인 모듈이 이전 버전입니다. 인터넷 연결 상태에서 V7.6.2 페이지를 다시 여세요.');
       const result=window.AjinExcelWrites.recover({book:db,rows,month:meterSheetMonth(),unit:Number($('unit').value),columns:excelReceiptColumns,file:activeWorkbookName,sheet:sheets[Number($('sheet').value)]?.name,hash:activeWorkbookHash});
       const jobs=Object.values(result.jobs);
       const summary='이미 일치 '+result.already.length+'건 / 처리 대기 '+result.pending.length+'건 / 새 요청 가능 '+jobs.length+'건 / 확인 필요 '+result.warnings.length+'건';
