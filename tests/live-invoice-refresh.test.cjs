@@ -12,6 +12,45 @@ assert.match(html,/window\.addEventListener\('focus',\(\)=>checkOriginalFile\(\)
 assert.match(html,/excel-receipts-apply/,'Excel payment confirmation must remain available');
 assert.match(html,/carry-review-payments/,'Carryover preview must point to pending Excel payments');
 assert.match(html,/excel-apply-amounts/,'Amount changes still require user review');
+
+const dueCode=html.slice(html.indexOf('function defaultDueDate('),html.indexOf('function valid(){'));
+assert.ok(dueCode.includes('function draw()'),'The due date and invoice preview must be testable together');
+const dueFields={month:{value:'2026-11'},due:{value:''}};
+const printed=[];
+const dueContext={
+  $:id=>dueFields[id]||{value:''},ctx:{fillRect(){},strokeRect(){},fillText:text=>printed.push(text)},
+  companyStamp:null,fmt:String
+};
+vm.runInNewContext(dueCode,dueContext);
+assert.equal(dueContext.defaultDueDate('2026-11'),'2026-12-07');
+assert.equal(dueContext.defaultDueDate('2026-12'),'2027-01-07');
+assert.equal(dueContext.defaultDueDate('2027-01'),'2027-02-07');
+assert.equal(dueContext.defaultDueDate('2026-13'),'');
+assert.equal(dueContext.defaultDueDate(''),'');
+const dueRefreshStart=html.indexOf('let displayedDueKey=');
+const dueRefreshEnd=html.indexOf('const drawInvoice=draw;',dueRefreshStart);
+assert.ok(dueRefreshStart>=0&&dueRefreshEnd>dueRefreshStart);
+const savedBill={due:'2026-12-10'};
+dueContext.db={bills:{saved:savedBill}};
+let billKey='first';
+dueContext.effectiveKey=()=>billKey;
+vm.runInNewContext(html.slice(dueRefreshStart,dueRefreshEnd),dueContext);
+dueContext.refreshFormDueDate();
+assert.equal(dueFields.due.value,'2026-12-07');
+dueContext.draw();
+assert.ok(printed.includes('납부기한 : 2026-12-07'),'Image and print must include the due date');
+dueFields.month.value='2026-12';
+billKey='next';
+dueContext.refreshFormDueDate();
+assert.equal(dueFields.due.value,'2027-01-07');
+dueFields.due.value='2027-01-08';
+dueContext.refreshFormDueDate();
+assert.equal(dueFields.due.value,'2027-01-08','Redraw keeps an entered date');
+dueFields.month.value='2026-11';
+billKey='saved';
+dueContext.refreshFormDueDate();
+assert.equal(dueFields.due.value,savedBill.due,'Previously specified due dates remain available');
+
 const start=html.indexOf('function list(preserved=null){');
 const end=html.indexOf('function pick(){',start);
 assert.ok(start>0&&end>start,'Customer-list handler must be testable');
