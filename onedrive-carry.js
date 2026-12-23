@@ -21,10 +21,11 @@ function shareId(link){
  return "u!"+base64url(encoder.encode(url.href));
 }
 async function connect(link){
- const id=shareId(link);
+ const id=link?shareId(link):localStorage.getItem(linkKey);
+ if(!id)throw Error("OneDrive 운영 원본의 공유 링크를 먼저 연결하세요.");
  const saved=localStorage.getItem(linkKey)||"";
  if(saved!==id){localStorage.setItem(linkKey,id);sessionStorage.removeItem(storageKey);access=null;}
- if(access||state().refresh)return;
+ if(access?.until>Date.now()+60000||state().refresh)return;
  const verifier=base64url(crypto.getRandomValues(new Uint8Array(48)));
  const nonce=base64url(crypto.getRandomValues(new Uint8Array(24)));
  const challenge=base64url(new Uint8Array(await crypto.subtle.digest("SHA-256",encoder.encode(verifier))));
@@ -96,7 +97,7 @@ async function open(previousTag=''){
  const path=filePath(item);
  const current=await request(path);
  if(!current.file||!current.eTag||current.name!=="체적검침(b).xlsx")
-  throw Error("연결된 파일이 체적검침(b).xlsx 운영 원본인지 확인하세요.");
+  throw Error("연결된 파일: "+(current.name||"이름을 확인할 수 없음")+" · [OneDrive 운영 원본 연결]에서 체적검침(b).xlsx 링크를 선택하세요.");
  if(previousTag&&current.eTag===previousTag)return {item:current,path,bytes:null};
  const url=new URL(current["@microsoft.graph.downloadUrl"]);
  if(url.protocol!=="https:")throw Error("OneDrive 다운로드 주소가 올바르지 않습니다.");
@@ -138,13 +139,13 @@ async function save(snapshot,bytes){
 const ready=finish().catch(e=>status(e.message));
 document.getElementById("onedrive-carry-connect")?.addEventListener("click",async()=>{
  try{
-  const entered=prompt("OneDrive의 체적검침(b).xlsx 원본 공유 링크를 입력하세요.");
+  const entered=prompt("OneDrive의 체적검침(b).xlsx 운영 원본 공유 링크를 입력하세요. 이월 엑셀이나 복사본의 링크는 사용할 수 없습니다.");
   if(!entered)return;
   await connect(entered.trim());
   if(access||state().refresh){await open();status("OneDrive 원본 연결 완료");}
  }catch(e){status(e.message);}
 });
-root.AjinOneDriveCarry={open,save,isLinked:()=>Boolean(localStorage.getItem(linkKey)),
- hasSession:async()=>{await ready;return Boolean(access||state().refresh);}
+root.AjinOneDriveCarry={open,save,connect,isLinked:()=>Boolean(localStorage.getItem(linkKey)),
+ hasSession:async()=>{await ready;return Boolean(access?.until>Date.now()+60000||state().refresh);}
 };
 })(window);
