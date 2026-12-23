@@ -64,7 +64,7 @@ const stamp='2026-12-05T03:10:13.385Z';
 const remote={type:'상호',label:'테스트 상호',payer:'테스트 입금자',updatedAt:stamp};
 const local={payer:remote.payer,label:remote.label,type:remote.type,updatedAt:stamp};
 assert.equal(other.window.AjinOtherReceipts.mergeMap({test:remote},{test:local}).test.label,remote.label);
-assert.throws(()=>other.window.AjinOtherReceipts.mergeMap({test:remote},{test:{...local,label:'다른 상호'}}),/별도 입금 분류 충돌/);
+assert.throws(()=>other.window.AjinOtherReceipts.mergeMap({test:remote},{test:{...local,label:'다른 상호'}}),/중량판매 입금 분류 충돌/);
 console.log('Same payer classification with reordered JSON fields merges; genuine conflict remains protected');
 
 (async()=>{

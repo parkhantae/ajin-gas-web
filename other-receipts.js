@@ -26,7 +26,7 @@ function save(book,r,label,type,at){
  if(isExcluded(book,signature))throw Error("제외 내역에서 이 문자를 먼저 복원하세요.");
  if((book.payments||[]).some(p=>p.signature===signature))throw Error("이미 체적검침 입금 장부에 등록된 문자입니다.");
  const prior=receipt(book,signature);
- if(prior)throw Error("이미 별도 입금으로 등록됐습니다.");
+ if(prior)throw Error("이미 중량판매 입금으로 등록됐습니다.");
  const stamp=at||new Date().toISOString();
  return {...book,otherPayers:{...(book.otherPayers||{}),[key]:{payer:name,label:display,type,updatedAt:stamp}},otherReceipts:{...(book.otherReceipts||{}),[signature]:{signature,payer:name,label:display,type,amount:Number(r.amount),date:r.date,updatedAt:stamp}}};
 }
@@ -40,14 +40,14 @@ function mergeMap(a,b){
  const out={...(a||{})};
  for(const [k,v] of Object.entries(b||{})){
   const prev=out[k];if(!prev||String(v.updatedAt||"")>String(prev.updatedAt||""))out[k]=v;
-  else if(String(v.updatedAt||"")===String(prev.updatedAt||"")&&stable(v)!==stable(prev))throw Error("별도 입금 분류 충돌: "+k);
+  else if(String(v.updatedAt||"")===String(prev.updatedAt||"")&&stable(v)!==stable(prev))throw Error("중량판매 입금 분류 충돌: "+k);
  }
  return out;
 }
 function mergeReceipts(a,b){
  const out={...(a||{})};
  for(const [k,v] of Object.entries(b||{})){
-  const p=out[k];if(p&& (p.amount!==v.amount||p.label!==v.label||p.type!==v.type||p.payer!==v.payer||p.date!==v.date))throw Error("동일 문자의 별도 입금 분류 충돌");
+  const p=out[k];if(p&& (p.amount!==v.amount||p.label!==v.label||p.type!==v.type||p.payer!==v.payer||p.date!==v.date))throw Error("동일 문자의 중량판매 입금 분류 충돌");
   if(!p)out[k]=v;
  }return out;
 }
