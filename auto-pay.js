@@ -19,7 +19,7 @@
     const sig=receiptSignature(r);
     const other=root.AjinOtherReceipts;
     if(other?.isExcluded(book,sig))return {reason:"등록 제외"};
-    if(other&&(other.receipt(book,sig)||(other.alias(book,r.payer)&&other.alias(book,r.payer).type!=="해제")))return {reason:"체적검침 외 별도 입금"};
+    if(other&&(other.receipt(book,sig)||(other.alias(book,r.payer)&&other.alias(book,r.payer).type!=="해제")))return {reason:"중량판매 입금"};
     if(payments.some(p=>p.signature===sig))return {reason:"중복 입금 문자"};
     const aliases=book.payerMap||{};
     const payerNorm=norm(r.payer);
