@@ -35,12 +35,12 @@
       }catch(e){db.close();reject(e)}
     });
   }
-  async function save(buffer,name,sheetName=""){
+  async function save(buffer,name,sheetName="",oneDriveTag=""){
     if(!(buffer instanceof ArrayBuffer)||buffer.byteLength<30)throw Error("엑셀 파일 데이터가 올바르지 않습니다.");
     if(buffer.byteLength>MAX_BYTES)throw Error("30MB를 넘는 파일은 자동 보관되지 않습니다. 엑셀 사용은 가능합니다.");
     if(typeof name!=="string"||!name.toLowerCase().endsWith(".xlsx"))throw Error("엑셀(.xlsx) 파일만 보관할 수 있습니다.");
     await transaction("readwrite",s=>s.put({
-      id:KEY,data:buffer,name:name.slice(0,180),sheetName:String(sheetName).slice(0,120),savedAt:Date.now()
+      id:KEY,data:buffer,name:name.slice(0,180),sheetName:String(sheetName).slice(0,120),oneDriveTag:String(oneDriveTag),savedAt:Date.now()
     }));
     return true;
   }
@@ -54,7 +54,7 @@
     // Preserve the exact uploaded bytes; only the selected worksheet changes.
     const record=await read();
     if(!record)return false;
-    await save(record.data,record.name,name);
+    await save(record.data,record.name,name,record.oneDriveTag);
     return true;
   }
   async function forget(){await transaction("readwrite",s=>s.delete(KEY));return true}

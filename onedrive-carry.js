@@ -89,7 +89,7 @@ function filePath(item){
  if(!drive||!item.id)throw Error("OneDrive 원본 파일의 위치를 확인할 수 없습니다.");
  return "/drives/"+encodeURIComponent(drive)+"/items/"+encodeURIComponent(item.id);
 }
-async function open(){
+async function open(previousTag=''){
  const id=localStorage.getItem(linkKey);
  if(!id)throw Error("OneDrive 원본 공유 링크를 먼저 연결하세요.");
  const item=await request("/shares/"+encodeURIComponent(id)+"/driveItem",{headers:{Prefer:"redeemSharingLinkIfNecessary"}});
@@ -97,6 +97,7 @@ async function open(){
  const current=await request(path);
  if(!current.file||!current.eTag||current.name!=="체적검침(b).xlsx")
   throw Error("연결된 파일이 체적검침(b).xlsx 운영 원본인지 확인하세요.");
+ if(previousTag&&current.eTag===previousTag)return {item:current,path,bytes:null};
  const url=new URL(current["@microsoft.graph.downloadUrl"]);
  if(url.protocol!=="https:")throw Error("OneDrive 다운로드 주소가 올바르지 않습니다.");
  const response=await fetch(url,{cache:"no-store"});
@@ -143,5 +144,7 @@ document.getElementById("onedrive-carry-connect")?.addEventListener("click",asyn
   if(access||state().refresh){await open();status("OneDrive 원본 연결 완료");}
  }catch(e){status(e.message);}
 });
-root.AjinOneDriveCarry={open,save,isLinked:()=>Boolean(localStorage.getItem(linkKey))};
+root.AjinOneDriveCarry={open,save,isLinked:()=>Boolean(localStorage.getItem(linkKey)),
+ hasSession:async()=>{await ready;return Boolean(access||state().refresh);}
+};
 })(window);
