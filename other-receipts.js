@@ -6,6 +6,14 @@ const payerKey=s=>String(s||"").normalize("NFC").trim().replace(/\s+/g," ").toLo
 const sig=r=>[r.date,r.account,Number(r.amount),r.name].join("|");
 const alias=(book,name)=>{const k=payerKey(name);return k&&own(book.otherPayers,k)?book.otherPayers[k]:null;};
 const receipt=(book,signature)=>own(book.otherReceipts,signature)?book.otherReceipts[signature]:null;
+const activeReceipts=book=>Object.values(book.otherReceipts||{}).filter(root.AjinLedgerOps.active);
+function changeReceiptStatus(book,signature,voided,when){
+ const prior=receipt(book,signature);
+ if(!prior)throw Error("중량판매 입금 내역을 찾을 수 없습니다.");
+ if(Boolean(prior.voided)===voided)return book;
+ const updated=root.AjinLedgerOps.changeStatus(prior,voided,when);
+ return {...book,otherReceipts:{...book.otherReceipts,[signature]:updated}};
+}
 const isExcluded=(book,signature)=>own(book.smsExclusions,signature)&&book.smsExclusions[signature]?.excluded===true;
 function exclude(book,r,at=new Date().toISOString()){
  const signature=sig(r);
@@ -49,7 +57,11 @@ function mergeReceipts(a,b){
  for(const [k,v] of Object.entries(b||{})){
   const p=out[k];if(p&& (p.amount!==v.amount||p.label!==v.label||p.type!==v.type||p.payer!==v.payer||p.date!==v.date))throw Error("동일 문자의 중량판매 입금 분류 충돌");
   if(!p)out[k]=v;
+  else if(p.voided||v.voided||p.statusAt||v.statusAt){
+   const {voided,statusAt,voidReason}=root.AjinLedgerOps.mergePayment(p,v);
+   out[k]={...p,voided,statusAt,voidReason};
+  }
  }return out;
 }
-root.AjinOtherReceipts={payerKey,sig,alias,receipt,save,changeAlias,mergeMap,mergeReceipts,isExcluded,exclude,restoreExcluded};
+root.AjinOtherReceipts={payerKey,sig,alias,receipt,activeReceipts,changeReceiptStatus,save,changeAlias,mergeMap,mergeReceipts,isExcluded,exclude,restoreExcluded};
 })(window);
