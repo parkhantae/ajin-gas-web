@@ -21,6 +21,11 @@ function mergeBooks(local,remote){
     const winner=revision.reconcile(b,prev,k);
     bills[k]={...prev,...b,...winner,due:b.due||prev.due||""};
   }
+  const invoiceDueDates={...(obj(remote.invoiceDueDates)?remote.invoiceDueDates:{})};
+  for(const [month,entry] of Object.entries(obj(local.invoiceDueDates)?local.invoiceDueDates:{})){
+    const prior=invoiceDueDates[month];
+    if(!prior||entry.at>prior.at||(entry.at===prior.at&&entry.date>prior.date))invoiceDueDates[month]=entry;
+  }
   const payerMap={...(obj(remote.payerMap)?remote.payerMap:{})};
   for(const [k,v] of Object.entries(obj(local.payerMap)?local.payerMap:{})){
     if(payerMap[k]&&v&&payerMap[k]!==v)throw Error("입금자-거래처 연결 충돌: "+k);
@@ -77,7 +82,7 @@ function mergeBooks(local,remote){
   if((local.excelWrites||remote.excelWrites)&&!excelWrites)throw Error('원본 반영 요청 모듈이 없습니다.');
   const carry=[remote.excelCarryRequest,local.excelCarryRequest].filter(r=>typeof r?.id==="string")
     .sort((a,b)=>b.id.localeCompare(a.id))[0];
-  return {...remote,...local,bills,payments:merged,payerMap,...(smsExclusions?{smsExclusions}:{}),...(carry?{excelCarryRequest:carry}:{}),...(excelWrites?{excelWrites}:{}),...(meterEdits?{meterEdits}:{}),...(otherPayers&&(local.otherPayers||remote.otherPayers)?{otherPayers}:{}),...(otherReceipts&&(local.otherReceipts||remote.otherReceipts)?{otherReceipts}:{})};
+  return {...remote,...local,bills,payments:merged,payerMap,...(Object.keys(invoiceDueDates).length?{invoiceDueDates}:{}),...(smsExclusions?{smsExclusions}:{}),...(carry?{excelCarryRequest:carry}:{}),...(excelWrites?{excelWrites}:{}),...(meterEdits?{meterEdits}:{}),...(otherPayers&&(local.otherPayers||remote.otherPayers)?{otherPayers}:{}),...(otherReceipts&&(local.otherReceipts||remote.otherReceipts)?{otherReceipts}:{})};
 }
 const stable=x=>JSON.stringify(x,(_,v)=>v&&typeof v==="object"&&!Array.isArray(v)?Object.fromEntries(Object.entries(v).sort(([a],[b])=>a.localeCompare(b))):v);
 window.AjinSync={

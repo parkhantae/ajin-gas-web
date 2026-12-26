@@ -13,35 +13,57 @@ assert.match(html,/excel-receipts-apply/,'Excel payment confirmation must remain
 assert.match(html,/carry-review-payments/,'Carryover preview must point to pending Excel payments');
 assert.match(html,/excel-apply-amounts/,'Amount changes still require user review');
 
+const editorStart=html.indexOf("$('due-save').onclick=");
+const editorEnd=html.indexOf("window.addEventListener('ajin-ledger-updated',()=>draw());",editorStart);
+assert.ok(editorStart>=0&&editorEnd>editorStart);
 const dueCode=html.slice(html.indexOf('function defaultDueDate('),html.indexOf('function valid(){'));
 assert.ok(dueCode.includes('function draw()'),'The due date and invoice preview must be testable together');
-const dueFields={month:{value:'2026-11'},due:{value:''}};
+const dueFields={month:{value:'2026-11'},due:{value:'',dataset:{},checkValidity:()=>true},'due-save':{},'due-status':{}};
 const printed=[];
+let serialized=null,saveAllowed=true;
 const dueContext={
-  $:id=>dueFields[id]||{value:''},ctx:{fillRect(){},strokeRect(){},fillText:text=>printed.push(text)},
-  companyStamp:null,fmt:String
+  db:{bills:{},payments:[]},$:id=>dueFields[id]||{value:''},
+  ctx:{fillRect(){},strokeRect(){},fillText:text=>printed.push(text)},
+  companyStamp:null,fmt:String,persist:()=>{
+    if(!saveAllowed)return false;
+    serialized=JSON.stringify(dueContext.db);
+    return true;
+  }
 };
-vm.runInNewContext(dueCode,dueContext);
+vm.runInNewContext(dueCode+'\n'+html.slice(editorStart,editorEnd),dueContext);
 assert.equal(dueContext.defaultDueDate('2026-11'),'2026-12-05');
 assert.equal(dueContext.defaultDueDate('2026-12'),'2027-01-05');
 assert.equal(dueContext.defaultDueDate('2027-01'),'2027-02-05');
 assert.equal(dueContext.defaultDueDate('2026-13'),'');
 assert.equal(dueContext.defaultDueDate(''),'');
-const savedBill={month:'2026-11',due:'2026-12-07'};
-const storedDecemberBill={month:'2026-12',due:'2027-01-12'};
+assert.match(html,/<input id="due" type="date">/);
+const billWithOldDue={month:'2026-11',due:'2026-12-07'};
 const projectDue=vm.runInNewContext('invoiceDueDate',dueContext);
-assert.equal(projectDue(savedBill),'2026-12-05','Previously saved November deadline follows the new rule');
-assert.equal(projectDue(storedDecemberBill),'2027-01-05','Previously saved custom deadlines follow the new rule');
-assert.equal(projectDue({due:'2026-12-07'}),'2026-12-07','Legacy bill without a billing month retains its only known date');
-assert.match(html,/<input id="due" type="date" readonly>/);
-dueFields.due.value=savedBill.due;
+assert.equal(projectDue(billWithOldDue),'2026-12-05');
 dueContext.draw();
 assert.equal(dueFields.due.value,'2026-12-05');
-assert.ok(printed.includes('납부기한 : 2026-12-05'),'Image and print must include the new due date');
+dueFields.due.value='2026-12-09';
+dueContext.draw();
+assert.equal(dueFields.due.value,'2026-12-09','A redraw keeps the draft date');
+assert.ok(printed.includes('납부기한 : 2026-12-05'),'Print uses the saved or default date');
+dueFields['due-save'].onclick();
+assert.ok(serialized);
+dueContext.db=JSON.parse(serialized);
+assert.equal(projectDue(billWithOldDue),'2026-12-09','The saved date applies to older bills after reload');
+assert.ok(printed.includes('납부기한 : 2026-12-09'),'Saved date appears on the invoice');
 dueFields.month.value='2026-12';
 dueContext.draw();
-assert.equal(dueFields.due.value,'2027-01-05');
-assert.ok(printed.includes('납부기한 : 2027-01-05'),'December image must display the next year due date');
+assert.equal(dueFields.due.value,'2027-01-05','A different billing month still uses the default');
+dueFields.month.value='2026-11';
+dueContext.draw();
+assert.equal(dueFields.due.value,'2026-12-09');
+dueFields.due.value='2026-12-11';
+saveAllowed=false;
+dueFields['due-save'].onclick();
+assert.equal(projectDue(billWithOldDue),'2026-12-09','A failed save keeps the previous date');
+saveAllowed=true;
+dueFields['due-save'].onclick();
+assert.equal(projectDue(billWithOldDue),'2026-12-11','Saving again replaces the date for that month');
 
 const start=html.indexOf('function list(preserved=null){');
 const end=html.indexOf('function pick(){',start);

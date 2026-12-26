@@ -69,6 +69,17 @@ async function test(){
  assert.equal(await sync.sync(),true);
  assert.equal(other.activeReceipts(server.payload)[0].amount,700);
  assert.equal(local.payments.length,2,'A weight sale cancellation cannot affect meter payments');
+ local.invoiceDueDates={'2026-11':{date:'2026-12-09',at:'2026-12-22T00:05:00.000Z'}};
+ server.payload.invoiceDueDates={'2026-12':{date:'2027-01-08',at:'2026-12-22T00:04:00.000Z'}};
+ assert.equal(await sync.sync(),true);
+ assert.equal(local.invoiceDueDates['2026-12'].date,'2027-01-08');
+ assert.equal(server.payload.invoiceDueDates['2026-11'].date,'2026-12-09');
+ local.invoiceDueDates['2026-11']={date:'2026-12-07',at:'2026-12-22T00:03:00.000Z'};
+ assert.equal(await sync.sync(),true);
+ assert.equal(local.invoiceDueDates['2026-11'].date,'2026-12-09','A stale device cannot replace the saved deadline');
+ local.invoiceDueDates['2026-11']={date:'2026-12-11',at:'2026-12-22T00:07:00.000Z'};
+ assert.equal(await sync.sync(),true);
+ assert.equal(server.payload.invoiceDueDates['2026-11'].date,'2026-12-11');
  const beforeConflict=writes;
  local.bills.a.total=2000;
  assert.equal(await sync.sync(),false);
