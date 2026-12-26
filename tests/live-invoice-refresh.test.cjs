@@ -156,5 +156,21 @@ console.log('Same payer classification with reordered JSON fields merges; genuin
  assert.equal(Object.keys(mod.recover({...args,rows:[row,{...row,row:'14',inactive:true}]}).jobs).length,0);
  assert.equal(Object.keys(mod.recover({...args,rows:[{...row,J:'100',K:'12/1'}]}).jobs).length,0);
  assert.equal(Object.values(mod.plan({...args,before:{...book,payments:[]}}).jobs)[0].row,13);
- console.log('Writeback: moved row and renamed file supported; ambiguous rows and manual deposits protected');
+ const partial={...book,payments:[{key,amount:22000,date:'11/30 10:00',signature:'earlier'}]};
+ const complete={...book,payments:[...partial.payments,{key,amount:100000,date:'12/01 10:00',signature:'new'}]};
+ const partialRow={...row,J:'22',K:'11/30'};
+ const oldJob=Object.values(mod.plan({...args,rows:[partialRow],before:partial,book:complete}).jobs)[0];
+ assert.equal(oldJob.previousAmount,22000);
+ assert.equal(oldJob.previousDate,'2026-11-30');
+ const newHash='b'.repeat(64);
+ const rebasedArgs={...args,book:{...complete,excelWrites:{old:oldJob}},hash:newHash,rows:[partialRow]};
+ const rebased=Object.values(mod.recover(rebasedArgs).jobs)[0];
+ assert.equal(rebased.hash,newHash,'A pending write can move to a fresh version when the source cells are still identical');
+ assert.equal(rebased.total,122000);
+ assert.equal(Object.keys(mod.recover({...rebasedArgs,rows:[{...partialRow,J:'24'}]}).jobs).length,0);
+ assert.equal(Object.keys(mod.recover({...rebasedArgs,rows:[{...partialRow,K:'11/30 12:00'}]}).jobs).length,0);
+ const existing=mod.recover({...rebasedArgs,rows:[{...partialRow,J:'122',K:'12/1'}]});
+ assert.equal(existing.already.length,1,'Already reflected deposits are recognized without writing again');
+ assert.equal(Object.keys(existing.jobs).length,0);
+  console.log('Writeback: moved row and renamed file supported; ambiguous rows and manual deposits protected');
 }

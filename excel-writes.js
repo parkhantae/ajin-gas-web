@@ -3,6 +3,11 @@
 "use strict";
 const sum=(book,key)=>(book.payments||[]).filter(p=>p.key===key&&!p.voided).reduce((s,p)=>s+Number(p.amount),0);
 const pid=p=>p.signature||p.id||"";
+const readDate=(value,month)=>root.AjinExcelReceipts.parseExcelDate(value,month);
+function worksheetAmount(row,column,unit){
+ const raw=String(row[column]??"").trim();
+ return raw===""?0:Number(raw.replace(/,/g,""))*unit;
+}
 // A moved row is eligible only when the name and billed amount uniquely match
 // in both the full worksheet identity list and the ledger. Never guess repeats.
 function matchRow(book,rows,month,unit,key){
@@ -27,8 +32,8 @@ function plan({before,book,rows,month,unit,columns,file,sheet,hash}){
   const b=book.bills?.[key];if(!b||b.month!==month){warnings.push("다른 청구월 또는 검침 미연결: "+(b?.name||key));continue;}
   const r=matchRow(book,rows,month,unit,key);
   if(!r){warnings.push(b.name+": 거래처·청구금액·검침 행 확인 필요");continue;}
-  const prior=sum(before,key),total=sum(book,key),raw=String(r[columns.amountColumn]??"").trim();
-  const excel=raw===""?0:Number(raw.replace(/,/g,""))*unit;
+  const prior=sum(before,key),total=sum(book,key);
+  const excel=worksheetAmount(r,columns.amountColumn,unit);
   const oldJob=Object.values(book.excelWrites||{}).filter(j=>j.file===file&&j.sheet===sheet&&j.hash===hash&&j.key===key&&j.row===Number(r.row)&&j.total===prior).sort((a,b)=>b.at.localeCompare(a.at))[0];
   if(!Number.isSafeInteger(excel)||excel<0||(!oldJob&&excel!==prior)||total<0||!Number.isSafeInteger(total)||total>Number(r.I)*unit||!Number.isSafeInteger(Number(r.I)*unit)){
     warnings.push(b.name+": 엑셀 수기 입금과 장부가 다르거나 초과 입금 · 확인 필요");continue;
@@ -36,7 +41,8 @@ function plan({before,book,rows,month,unit,columns,file,sheet,hash}){
   const dates=(book.payments||[]).filter(p=>p.key===key&&!p.voided).map(p=>root.AjinExcelReceipts.parseExcelDate(p.date,month));
   if(dates.some(d=>!d)){warnings.push(b.name+": 실제 입금날짜 확인 필요");continue;}
   const date=dates.sort().at(-1)||"";
-  const j={file,sheet,hash,key,row:Number(r.row),amountColumn:columns.amountColumn,dateColumn:columns.dateColumn,unit,total,date,at:new Date().toISOString()};
+  const j={file,sheet,hash,key,row:Number(r.row),amountColumn:columns.amountColumn,dateColumn:columns.dateColumn,unit,total,date,at:new Date().toISOString(),
+   previousAmount:excel,previousDate:readDate(r[columns.dateColumn],month)};
   const id=[hash,key,total,date,j.at].join("|");jobs[id]=j;
  }
  return {jobs,warnings};
@@ -61,7 +67,8 @@ function status({book,rows,month,unit,columns,file,sheet,hash}){
  }
  return counts;
 }
-// Recovery for already-confirmed SMS: never add payments or overwrite existing manual cells.
+// Recovery for confirmed SMS. A filled cell can be retried only when a prior write
+// request captured the same amount and date before the workbook revision changed.
 function recover({book,rows,month,unit,columns,file,sheet,hash}){
  const jobs={},warnings=[],already=[],pending=[];
  if(!file||!sheet||!/^[a-f0-9]{64}$/.test(hash||"")||![1,1000].includes(unit)||!columns?.amountColumn||!columns?.dateColumn)return {jobs,warnings:["원본 엑셀과 입금 열 확인 필요"],already,pending};
@@ -77,16 +84,22 @@ function recover({book,rows,month,unit,columns,file,sheet,hash}){
   const dates=payments.map(p=>root.AjinExcelReceipts.parseExcelDate(p.date,month));
   if(dates.some(d=>!d)){warnings.push(label+": 실제 입금날짜 확인 필요");continue;}
   const date=dates.sort().at(-1);
-  const raw=String(r[columns.amountColumn]??"").trim(),rawDate=String(r[columns.dateColumn]??"").trim();
-  const amount=raw===""?0:Number(raw.replace(/,/g,""))*unit;
-  const cellDate=root.AjinExcelReceipts.parseExcelDate(rawDate,month);
+  const rawDate=String(r[columns.dateColumn]??"").trim();
+  const amount=worksheetAmount(r,columns.amountColumn,unit);
+  const cellDate=readDate(rawDate,month);
   if(amount===total&&cellDate.slice(0,10)===date.slice(0,10)){already.push(label);continue;}
-  if(amount!==0||rawDate||payments.some(p=>!p.signature)||rows.filter(x=>!x.inactive&&String(x.B).trim()===String(r.B).trim()&&Number(x.I)*unit===billTotal).length!==1){
-   warnings.push(label+": 기존 수기 입금, 혼합 입금 또는 동일 청구행 확인 필요");continue;
+  const matchingJobs=Object.values(book.excelWrites||{}).filter(j=>
+   j.file===file&&j.sheet===sheet&&j.key===key&&j.row===Number(r.row)&&j.total===total&&j.date===date&&
+   j.unit===unit&&j.amountColumn===columns.amountColumn&&j.dateColumn===columns.dateColumn);
+  if(matchingJobs.some(j=>j.hash===hash)){pending.push(label);continue;}
+  const unchanged=Number.isSafeInteger(amount)&&amount>=0&&(!rawDate||cellDate)&&
+   matchingJobs.some(j=>j.previousAmount===amount&&j.previousDate===cellDate);
+  const empty=amount===0&&!rawDate&&payments.every(p=>p.signature);
+  if(!empty&&!unchanged){
+   warnings.push(label+": 기존 수기 입금 또는 혼합 입금 확인 필요");continue;
   }
-  const exists=Object.values(book.excelWrites||{}).some(j=>j.file===file&&j.sheet===sheet&&j.hash===hash&&j.key===key&&j.row===Number(r.row)&&j.total===total&&j.date===date);
-  if(exists){pending.push(label);continue;}
-  const j={file,sheet,hash,key,row:Number(r.row),amountColumn:columns.amountColumn,dateColumn:columns.dateColumn,unit,total,date,at:new Date().toISOString()};
+  const j={file,sheet,hash,key,row:Number(r.row),amountColumn:columns.amountColumn,dateColumn:columns.dateColumn,unit,total,date,at:new Date().toISOString(),
+   previousAmount:amount,previousDate:cellDate};
   jobs[[hash,key,total,date,j.at].join("|")]=j;
  }
  return {jobs,warnings,already,pending};
