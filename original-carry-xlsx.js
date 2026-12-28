@@ -165,5 +165,66 @@ async function patch(reader,sourceName,plan,unit){
  for(const node of tags(book,"calcPr"))node.setAttribute("fullCalcOnLoad","1");
  return pack(reader,new Map([[workbook,book],[rels,relationships],[types,content],[path,doc]]),removed);
 }
-root.AjinOriginalCarryXlsx={patch};
+function putReceiptValue(row,letter,value,text=false){
+ const target=findOrAdd(row,letter);
+ if(child(target,"f"))throw Error(letter+row.getAttribute("r")+"의 수식은 수정할 수 없습니다.");
+ for(const node of Array.from(target.children))if(node.localName==="v"||node.localName==="is")node.remove();
+ target.removeAttribute("t");
+ if(text)target.setAttribute("t","inlineStr");
+ const node=newElement(target,text?"is":"v");
+ if(text){const content=newElement(target,"t");content.textContent=value;node.append(content);}
+ else node.textContent=value;
+ target.append(node);
+}
+async function patchReceipts(reader,worksheets,hash){
+ if(reader.recovered||!worksheets.size)throw Error("원본 XLSX 또는 입금 요청을 확인하세요.");
+ const workbook="xl/workbook.xml";
+ const book=xml(await reader(workbook));
+ const date1904=tags(book,"workbookPr").some(pr=>["1","true"].includes(pr.getAttribute("date1904")));
+ const changed=new Map([[workbook,book]]),warnings=[];
+ let written=0;
+ for(const [path,jobs] of worksheets){
+  if(!/^xl\/worksheets\/[^/]+\.xml$/.test(path))throw Error("원본 시트 경로를 확인할 수 없습니다.");
+  const doc=xml(await reader(path));
+  const rows=new Map(tags(doc,"row").map(row=>[row.getAttribute("r"),row]));
+  const seen=new Set();
+  let sheetWrites=0;
+  for(const job of jobs){
+   const n=String(job.row),row=rows.get(n),day=job.date.slice(0,10);
+   if(!row||seen.has(n)||job.hash!==hash||![1,1000].includes(job.unit)||!Number.isSafeInteger(job.total)||job.total<=0||
+      !/^\d{4}-\d{2}-\d{2}$/.test(day)||job.amountColumn===job.dateColumn||
+      [job.amountColumn,job.dateColumn].some(c=>!/^[A-Z]{1,2}$/.test(c)||colIndex(c)<10))
+     throw Error("원본 "+n+"행의 입금 요청을 확인할 수 없습니다.");
+   seen.add(n);
+   const cells=Object.fromEntries(tags(row,"c").map(cell=>[column(cell),cell]));
+   if(child(cells[job.amountColumn],"f")||child(cells[job.dateColumn],"f")){
+    warnings.push(job.sheet+" "+n+"행 · 입금 칸에 수식이 있습니다.");
+    continue;
+   }
+   const billed=child(cells.I,"v")?.textContent;
+   const paid=job.total/job.unit;
+   if(!billed||!Number.isFinite(Number(billed))||paid>Number(billed))throw Error("원본 "+n+"행의 청구금액이 다릅니다.");
+   putReceiptValue(row,job.amountColumn,String(paid));
+   const dateCell=cells[job.dateColumn];
+   const numericDate=dateCell?.hasAttribute("s")&&[null,"n"].includes(dateCell.getAttribute("t"))&&child(dateCell,"v");
+   if(numericDate){
+    const serial=Date.parse(day+"T00:00:00Z")/86400000+(date1904?24107:25569);
+    if(!Number.isInteger(serial))throw Error("원본 입금일을 확인할 수 없습니다.");
+    putReceiptValue(row,job.dateColumn,String(serial));
+   }else putReceiptValue(row,job.dateColumn,day,true);
+   const balance=cells.L;
+   if(job.amountColumn==="J"&&child(balance,"f")?.textContent.replace(/\s/g,"")==="I"+n+"-J"+n){
+    let cache=child(balance,"v");
+    if(!cache){cache=newElement(balance,"v");balance.append(cache);}
+    cache.textContent=String((Math.round(Number(billed)*job.unit)-job.total)/job.unit);
+   }
+   sheetWrites++;
+  }
+  if(sheetWrites)changed.set(path,doc);
+  written+=sheetWrites;
+ }
+ for(const node of tags(book,"calcPr"))node.setAttribute("fullCalcOnLoad","1");
+ return {bytes:written?await pack(reader,changed,new Set()):null,written,warnings};
+}
+root.AjinOriginalCarryXlsx={patch,patchReceipts};
 })(window);

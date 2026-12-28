@@ -69,7 +69,7 @@ function status({book,rows,month,unit,columns,file,sheet,hash}){
 }
 // Recovery for confirmed SMS. A filled cell can be retried only when a prior write
 // request captured the same amount and date before the workbook revision changed.
-function recover({book,rows,month,unit,columns,file,sheet,hash}){
+function recover({book,rows,month,unit,columns,file,sheet,hash,includePending=false}){
  const jobs={},warnings=[],already=[],pending=[];
  if(!file||!sheet||!/^[a-f0-9]{64}$/.test(hash||"")||![1,1000].includes(unit)||!columns?.amountColumn||!columns?.dateColumn)return {jobs,warnings:["원본 엑셀과 입금 열 확인 필요"],already,pending};
  const keys=new Set((book.payments||[]).filter(p=>p.signature&&!p.voided&&book.bills?.[p.key]?.month===month).map(p=>p.key));
@@ -91,7 +91,12 @@ function recover({book,rows,month,unit,columns,file,sheet,hash}){
   const matchingJobs=Object.values(book.excelWrites||{}).filter(j=>
    j.file===file&&j.sheet===sheet&&j.key===key&&j.row===Number(r.row)&&j.total===total&&j.date===date&&
    j.unit===unit&&j.amountColumn===columns.amountColumn&&j.dateColumn===columns.dateColumn);
-  if(matchingJobs.some(j=>j.hash===hash)){pending.push(label);continue;}
+  const queued=matchingJobs.filter(j=>j.hash===hash).sort((a,b)=>String(b.at).localeCompare(String(a.at)))[0];
+  if(queued){
+   pending.push(label);
+   if(includePending)jobs[[hash,key,total,date,queued.at].join("|")]=queued;
+   continue;
+  }
   const unchanged=Number.isSafeInteger(amount)&&amount>=0&&(!rawDate||cellDate)&&
    matchingJobs.some(j=>j.previousAmount===amount&&j.previousDate===cellDate);
   const empty=amount===0&&!rawDate&&payments.every(p=>p.signature);

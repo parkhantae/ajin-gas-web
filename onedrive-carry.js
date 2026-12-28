@@ -107,7 +107,8 @@ async function open(previousTag=''){
  if(bytes.byteLength!==current.size)throw fileChanged();
  return {item:current,path,bytes};
 }
-async function save(snapshot,bytes){
+async function save(snapshot,bytes,stillValid=()=>true){
+ if(!stillValid())throw fileChanged();
  const current=await request(snapshot.path);
  if(current.eTag!==snapshot.item.eTag)throw fileChanged();
  const session=await request(snapshot.path+"/createUploadSession",{method:"POST",headers:{
@@ -118,7 +119,7 @@ async function save(snapshot,bytes){
  let response;
  try{
   const latest=await request(snapshot.path);
-  if(latest.eTag!==snapshot.item.eTag)throw fileChanged();
+  if(latest.eTag!==snapshot.item.eTag||!stillValid())throw fileChanged();
   response=await fetch(url,{method:"PUT",headers:{"Content-Range":"bytes 0-"+(bytes.length-1)+"/"+bytes.length},
    body:bytes});
   if(![200,201].includes(response.status))throw await responseError(response,"OneDrive 원본 저장");
@@ -145,7 +146,7 @@ document.getElementById("onedrive-carry-connect")?.addEventListener("click",asyn
   if(access||state().refresh){await open();status("OneDrive 원본 연결 완료");}
  }catch(e){status(e.message);}
 });
-root.AjinOneDriveCarry={open,save,connect,isLinked:()=>Boolean(localStorage.getItem(linkKey)),
+root.AjinOneDriveCarry={open,save,connect,linkId:()=>localStorage.getItem(linkKey),isLinked:()=>Boolean(localStorage.getItem(linkKey)),
  hasSession:async()=>{await ready;return Boolean(access?.until>Date.now()+60000||state().refresh);}
 };
 })(window);
