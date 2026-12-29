@@ -193,5 +193,21 @@ console.log('Same payer classification with reordered JSON fields merges; genuin
  const existing=mod.recover({...rebasedArgs,rows:[{...partialRow,J:'122',K:'12/1'}]});
  assert.equal(existing.already.length,1,'Already reflected deposits are recognized without writing again');
  assert.equal(Object.keys(existing.jobs).length,0);
+ const manual={key,amount:122000,date:'2026-12-01'};
+ const duplicateBook={...book,payments:[manual,...book.payments]};
+ const reviewRow={...row,row:'12',J:'122',K:'12/01'};
+ const duplicateArgs={...args,book:duplicateBook,rows:[reviewRow],includePending:true};
+ const held=mod.recover(duplicateArgs);
+ assert.equal(Object.keys(held.jobs).length,0,'Duplicate payments cannot write a higher total to the original');
+ assert.equal(held.reviews[0].ledgerPaid,244000);
+ assert.equal(held.reviews[0].originalPaid,122000);
+ assert.equal(held.reviews[0].duplicateIndex,0,'Mark the unlinked record matching the same date and amount');
+ assert.equal(mod.recover({...duplicateArgs,rows:[{...reviewRow,K:'12/02'}]}).reviews[0].duplicateIndex,null);
+ const corrected=mod.recover({...duplicateArgs,book:{...duplicateBook,payments:[{...manual,voided:true},...book.payments]}});
+ assert.equal(corrected.reviews.length,0);
+ assert.equal(corrected.already.length,1,'A confirmed duplicate cancellation leaves the original payment matched');
+ const mismatch=mod.recover({...duplicateArgs,rows:[{...reviewRow,I:'130'}]});
+ assert.equal(mismatch.reviews[0].originalBill,130000,'Compare the same named row even if the invoice amount changed');
+ assert.equal(Object.keys(mismatch.jobs).length,0,'Review-only row matching must not authorize a write');
   console.log('Writeback: moved row and renamed file supported; ambiguous rows and manual deposits protected');
 }
