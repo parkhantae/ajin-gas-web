@@ -47,7 +47,18 @@ function plan({before,book,rows,month,unit,columns,file,sheet,hash}){
  }
  return {jobs,warnings};
 }
-function merge(a,b){const out={...(a||{})};const stable=x=>JSON.stringify(Object.fromEntries(Object.entries(x).sort(([a],[b])=>a.localeCompare(b))));for(const [k,v] of Object.entries(b||{})){if(out[k]&&stable(out[k])!==stable(v))throw Error("원본 엑셀 쓰기 요청 충돌");out[k]=v;}return out;}
+function merge(a,b,review){
+ const out={...(a||{})};
+ const stable=x=>JSON.stringify(Object.fromEntries(Object.entries(x).sort(([a],[b])=>a.localeCompare(b))));
+ for(const [k,v] of Object.entries(b||{})){
+  const previous=out[k];
+  if(previous&&stable(previous)!==stable(v)){
+   if(!review)throw Error("원본 엑셀 쓰기 요청 충돌");
+   out[k]=review(k,v,previous);
+  }else out[k]=v;
+ }
+ return out;
+}
 function status({book,rows,month,unit,columns,file,sheet,hash}){
  const latest=new Map();
  for(const j of Object.values(book.excelWrites||{})){

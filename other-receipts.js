@@ -44,18 +44,26 @@ function changeAlias(book,name,label,type,at){
  return {...book,otherPayers:{...(book.otherPayers||{}),[k]:{payer:String(name).trim(),label:display,type,updatedAt:at||new Date().toISOString()}}};
 }
 const stable=v=>JSON.stringify(v,(_,x)=>x&&typeof x==="object"&&!Array.isArray(x)?Object.fromEntries(Object.entries(x).sort(([a],[b])=>a.localeCompare(b))):x);
-function mergeMap(a,b){
+function mergeMap(a,b,review){
  const out={...(a||{})};
  for(const [k,v] of Object.entries(b||{})){
   const prev=out[k];if(!prev||String(v.updatedAt||"")>String(prev.updatedAt||""))out[k]=v;
-  else if(String(v.updatedAt||"")===String(prev.updatedAt||"")&&stable(v)!==stable(prev))throw Error("중량판매 입금 분류 충돌: "+k);
+  else if(String(v.updatedAt||"")===String(prev.updatedAt||"")&&stable(v)!==stable(prev)){
+   if(!review)throw Error("중량판매 입금 분류 충돌: "+k);
+   out[k]=review(k,v,prev);
+  }
  }
  return out;
 }
-function mergeReceipts(a,b){
+function mergeReceipts(a,b,review){
  const out={...(a||{})};
  for(const [k,v] of Object.entries(b||{})){
-  const p=out[k];if(p&& (p.amount!==v.amount||p.label!==v.label||p.type!==v.type||p.payer!==v.payer||p.date!==v.date))throw Error("동일 문자의 중량판매 입금 분류 충돌");
+  const p=out[k];
+  if(p&&(p.amount!==v.amount||p.label!==v.label||p.type!==v.type||p.payer!==v.payer||p.date!==v.date)){
+   if(!review)throw Error("동일 문자의 중량판매 입금 분류 충돌");
+   out[k]=review(k,v,p);
+   continue;
+  }
   if(!p)out[k]=v;
   else if(p.voided||v.voided||p.statusAt||v.statusAt){
    const {voided,statusAt,voidReason}=root.AjinLedgerOps.mergePayment(p,v);

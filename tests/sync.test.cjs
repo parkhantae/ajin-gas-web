@@ -27,9 +27,11 @@ async function test(){
   }
   throw Error('unknown path '+path);
  }
+ let latestStatus;
  const sync=context.window.AjinSync.attach({
   request,notice:()=>{},isLoggedIn:()=>true,
-  read:()=>local,apply:merged=>(local=clone(merged),true)
+  read:()=>local,apply:merged=>(local=clone(merged),true),
+  onStatus:(phase,details)=>{latestStatus={phase,...details};}
  });
  assert.equal(await sync.sync(),true);
  assert.equal(local.payments.length,2);
@@ -85,6 +87,44 @@ async function test(){
  assert.equal(await sync.sync(),false);
  assert.equal(writes,beforeConflict,'conflicting bills must not overwrite cloud');
  assert.equal(server.payload.bills.a.total,1000);
+ local.payerMap.sender='New customer';
+ server.payload.payerMap.sender='Old customer';
+ assert.equal(await sync.sync(),false);
+ assert.equal(latestStatus.phase,'conflict');
+ assert.deepEqual(Array.from(latestStatus.conflicts,c=>c.kind).sort(),['billAmount','payer']);
+ const answer=(c,source,value)=>({id:c.id,revision:c.revision,source,value});
+ const answers=(customAmount,alias)=>latestStatus.conflicts.map(c=>c.kind==='billAmount'
+   ?answer(c,'custom',customAmount):answer(c,'custom',alias));
+ assert.equal(await sync.resolve(answers('abc','Confirmed customer')),false);
+ assert.match(latestStatus.message,/원 단위/);
+ assert.equal(writes,beforeConflict,'Invalid review must not write the cloud');
+ const outdated=answers('1,500','Confirmed customer');
+ server.payload.payerMap.sender='Changed elsewhere';
+ server.updated_at='2026-12-23T00:00:00.000Z';
+ assert.equal(await sync.resolve(outdated),false);
+ assert.equal(writes,beforeConflict,'Stale review must not overwrite a changed cloud record');
+ assert.equal(latestStatus.conflicts.length,1,'Only the changed conflict must be reviewed again');
+ assert.equal(latestStatus.conflicts[0].cloud,'Changed elsewhere');
+ assert.equal(await sync.resolve([answer(latestStatus.conflicts[0],'custom','Confirmed customer')]),true);
+ assert.equal(server.payload.bills.a.total,1500);
+ assert.equal(local.bills.a.total,1500);
+ assert.equal(server.payload.payerMap.sender,'Confirmed customer');
+ assert.equal(local.payerMap.sender,'Confirmed customer');
+ assert.equal(server.payload.payments.length,2);
+ assert.equal(latestStatus.phase,'ok');
+ local.payments[0].key='2026-12|Local bill|4';
+ assert.equal(await sync.sync(),false);
+ assert.equal(latestStatus.conflicts[0].kind,'payment');
+ assert.equal(await sync.resolve([answer(latestStatus.conflicts[0],'cloud')]),true);
+ assert.equal(local.payments[0].key,sms.key);
+ const duplicateSignature=other.sig({date:'12/28 18:00',account:'*01',amount:120,name:'Dual'});
+ local.payments.push({...sms,amount:120,signature:duplicateSignature});
+ server.payload.otherReceipts[duplicateSignature]={signature:duplicateSignature,payer:'Dual',label:'Sales',type:'상호',amount:120,date:'12/28 18:00'};
+ assert.equal(await sync.sync(),false);
+ assert.equal(latestStatus.conflicts[0].kind,'category');
+ assert.equal(await sync.resolve([answer(latestStatus.conflicts[0],'cloud')]),true);
+ assert.ok(local.otherReceipts[duplicateSignature]);
+ assert.ok(!local.payments.some(p=>p.signature===duplicateSignature));
  console.log('PASS: payment merge, deduplication, idempotence, conflict protection');
 }
 test().catch(err=>{console.error(err);process.exit(1)});
