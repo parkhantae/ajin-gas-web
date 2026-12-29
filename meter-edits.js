@@ -36,13 +36,14 @@ function build(raw,current,month,receipt,unit,values,prior,at){
  }
  return {key:key(month,raw),edit:{base,values:next,previous:prior?.values||null,updatedAt:at||new Date().toISOString()},total};
 }
-function merge(a,b){
+function merge(a,b,review){
  const out={...(a||{})};for(const [k,v] of Object.entries(b||{})){
   const p=out[k];if(!p){out[k]=v;continue;}
   if(same(p.values,v.values)){if(String(v.updatedAt)>String(p.updatedAt))out[k]=v;continue;}
   if(v.previous&&same(v.previous,p.values)){out[k]=v;continue;}
   if(p.previous&&same(p.previous,v.values))continue;
-  throw Error("검침 수정 충돌: "+k+" · 원본과 기기별 수정 내용을 확인하세요.");
+  if(!review)throw Error("검침 수정 충돌: "+k+" · 원본과 기기별 수정 내용을 확인하세요.");
+  out[k]=review(k,v,p);
  }return out;
 }
 root.AjinMeterEdits={key,snapshot,applyRows,build,merge};
