@@ -80,20 +80,43 @@ function status({book,rows,month,unit,columns,file,sheet,hash}){
 }
 // Recovery for confirmed SMS. A filled cell can be retried only when a prior write
 // request captured the same amount and date before the workbook revision changed.
+function reviewDetails({book,key,row,month,sheet,unit,columns,reason}){
+ const bill=book.bills[key];
+ const originalBill=row&&row.I!==""&&row.I!=null?Number(row.I)*unit:null;
+ const amount=row?worksheetAmount(row,columns.amountColumn,unit):null;
+ const date=row&&readDate(row[columns.dateColumn],month)||"";
+ const payments=book.payments.flatMap((p,index)=>p.key===key&&!p.voided?[{
+  index,amount:Number(p.amount),date:p.date,day:readDate(p.date,month).slice(0,10),
+  payer:root.AjinPaymentMeta?.payerFor(p)||p.payer||"",fromSms:Boolean(p.signature)
+ }]:[]);
+ const ledgerPaid=sum(book,key);
+ const pair=payments.length===2&&amount>0&&date&&payments.every(p=>p.amount===amount&&p.day===date.slice(0,10));
+ const duplicate=pair&&payments.find(p=>p.fromSms)?payments.find(p=>!p.fromSms):null;
+ return {key,name:bill.name,month,sheet,row:row?.row||key.split("|").at(-1),reason,
+  originalBill:Number.isSafeInteger(originalBill)&&originalBill>=0?originalBill:null,
+  originalPaid:Number.isSafeInteger(amount)&&amount>=0?amount:null,originalDate:date,
+  ledgerBill:bill.total,ledgerPaid,payments,duplicateIndex:duplicate?.index??null};
+}
 function recover({book,rows,month,unit,columns,file,sheet,hash,includePending=false}){
- const jobs={},warnings=[],already=[],pending=[],confirmed=[];
- if(!file||!sheet||!/^[a-f0-9]{64}$/.test(hash||"")||![1,1000].includes(unit)||!columns?.amountColumn||!columns?.dateColumn)return {jobs,warnings:["원본 엑셀과 입금 열 확인 필요"],already,pending,confirmed};
+ const jobs={},warnings=[],already=[],pending=[],confirmed=[],reviews=[];
+ if(!file||!sheet||!/^[a-f0-9]{64}$/.test(hash||"")||![1,1000].includes(unit)||!columns?.amountColumn||!columns?.dateColumn)return {jobs,warnings:["원본 엑셀과 입금 열 확인 필요"],already,pending,confirmed,reviews};
  const keys=new Set((book.payments||[]).filter(p=>p.signature&&!p.voided&&book.bills?.[p.key]?.month===month).map(p=>p.key));
  for(const key of keys){
   const bill=book.bills[key];
   const r=matchRow(book,rows,month,unit,key);
   const label=bill.name+" ("+(r?.row||key.split("|").at(-1))+"행)";
-  if(!r){warnings.push(label+": 거래처·청구금액·검침 행 확인 필요");continue;}
+  const warn=reason=>{
+   warnings.push(label+": "+reason);
+   if(!includePending)return;
+   const exact=rows.filter(candidate=>!candidate.inactive&&String(candidate.row)===key.split("|").at(-1)&&candidate.B===bill.name);
+   reviews.push(reviewDetails({book,key,row:r||(exact.length===1?exact[0]:null),month,sheet,unit,columns,reason}));
+  };
+  if(!r){warn("거래처·청구금액·검침 행 확인 필요");continue;}
   const total=sum(book,key),billTotal=Number(r.I)*unit;
-  if(!Number.isSafeInteger(total)||total<=0||!Number.isSafeInteger(billTotal)||billTotal!==Number(bill.total)||total>billTotal){warnings.push(label+": 청구금액 또는 입금합계 확인 필요");continue;}
+  if(!Number.isSafeInteger(total)||total<=0||!Number.isSafeInteger(billTotal)||billTotal!==Number(bill.total)||total>billTotal){warn("청구금액 또는 입금합계 확인 필요");continue;}
   const payments=book.payments.filter(p=>p.key===key&&!p.voided);
   const dates=payments.map(p=>root.AjinExcelReceipts.parseExcelDate(p.date,month));
-  if(dates.some(d=>!d)){warnings.push(label+": 실제 입금날짜 확인 필요");continue;}
+  if(dates.some(d=>!d)){warn("실제 입금날짜 확인 필요");continue;}
   const date=dates.sort().at(-1);
   const rawDate=String(r[columns.dateColumn]??"").trim();
   const amount=worksheetAmount(r,columns.amountColumn,unit);
@@ -120,12 +143,12 @@ function recover({book,rows,month,unit,columns,file,sheet,hash,includePending=fa
    matchingJobs.some(j=>j.previousAmount===amount&&j.previousDate===cellDate);
   const empty=amount===0&&!rawDate&&payments.every(p=>p.signature);
   if(!empty&&!unchanged){
-   warnings.push(label+": 기존 수기 입금 또는 혼합 입금 확인 필요");continue;
+   warn("기존 수기 입금 또는 혼합 입금 확인 필요");continue;
   }
   const j={...target,at:new Date().toISOString(),previousAmount:amount,previousDate:cellDate};
   jobs[[hash,key,total,date,j.at].join("|")]=j;
  }
- return {jobs,warnings,already,pending,confirmed};
+ return {jobs,warnings,already,pending,confirmed,reviews};
 }
 root.AjinExcelWrites={plan,merge,status,recover};
 })(window);
