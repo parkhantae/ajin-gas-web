@@ -258,13 +258,23 @@ function putReceiptValue(row,letter,value){
  target.insertBefore(node,target.firstElementChild);
  return target;
 }
-async function patchReceipts(reader,worksheets,hash){
+function storedDateText(cell,shared){
+ const type=cell?.getAttribute("t");
+ const raw=child(cell,"v")?.textContent;
+ if(type==="s"&&/^\d+$/.test(raw||""))return shared[Number(raw)];
+ if(type==="inlineStr"){
+  const contents=child(cell,"is");
+  if(contents)return tags(contents,"t").map(t=>t.textContent).join("");
+ }
+ if(type==="str")return raw;
+}
+async function patchReceipts(reader,worksheets,hash,shared=[]){
  if(reader.recovered||!worksheets.size)throw Error("원본 XLSX 또는 입금 요청을 확인하세요.");
  const workbook="xl/workbook.xml";
  const book=xml(await reader(workbook));
  const date1904=tags(book,"workbookPr").some(pr=>["1","true"].includes(pr.getAttribute("date1904")));
  const changed=new Map([[workbook,book]]),warnings=[],writtenKeys=[];
- let written=0,applyDateStyle;
+ let written=0,formatted=0,applyDateStyle;
  for(const [path,jobs] of worksheets){
   if(!/^xl\/worksheets\/[^/]+\.xml$/.test(path))throw Error("원본 시트 경로를 확인할 수 없습니다.");
   const doc=xml(await reader(path));
@@ -283,6 +293,14 @@ async function patchReceipts(reader,worksheets,hash){
     warnings.push(job.sheet+" "+n+"행 · 입금 칸에 수식이 있습니다.");
     continue;
    }
+   const dateCell=cells[job.dateColumn];
+   if(job.dateOnly){
+    const amountCell=cells[job.amountColumn];
+    const amountText=child(amountCell,"v")?.textContent;
+    if(storedDateText(dateCell,shared)!==day||!amountText||
+      ![null,"n"].includes(amountCell.getAttribute("t"))||Number(amountText)*job.unit!==job.total)
+     continue;
+   }
    const billed=child(cells.I,"v")?.textContent;
    const paid=job.total/job.unit;
    if(!billed||!Number.isFinite(Number(billed))||paid>Number(billed))throw Error("원본 "+n+"행의 청구금액이 다릅니다.");
@@ -291,22 +309,27 @@ async function patchReceipts(reader,worksheets,hash){
    if(!Number.isInteger(serial)||serial<0||date.toISOString().slice(0,10)!==day)
     throw Error("원본 입금일을 확인할 수 없습니다.");
    applyDateStyle??=await receiptDateStyle(reader,book,changed);
-   putReceiptValue(row,job.amountColumn,String(paid));
    applyDateStyle(putReceiptValue(row,job.dateColumn,String(serial)));
+   sheetWrites++;
+   if(job.dateOnly){
+    formatted++;
+    continue;
+   }
+   putReceiptValue(row,job.amountColumn,String(paid));
    const balance=cells.L;
    if(job.amountColumn==="J"&&child(balance,"f")?.textContent.replace(/\s/g,"")==="I"+n+"-J"+n){
     let cache=child(balance,"v");
     if(!cache){cache=newElement(balance,"v");balance.append(cache);}
     cache.textContent=String((Math.round(Number(billed)*job.unit)-job.total)/job.unit);
    }
-   sheetWrites++;
+   written++;
    writtenKeys.push(job.key);
   }
   if(sheetWrites)changed.set(path,doc);
-  written+=sheetWrites;
  }
- for(const node of tags(book,"calcPr"))node.setAttribute("fullCalcOnLoad","1");
- return {bytes:written?await pack(reader,changed,new Set()):null,written,writtenKeys,warnings};
+ if(written)for(const node of tags(book,"calcPr"))node.setAttribute("fullCalcOnLoad","1");
+ else changed.delete(workbook);
+ return {bytes:written||formatted?await pack(reader,changed,new Set()):null,written,formatted,writtenKeys,warnings};
 }
 root.AjinOriginalCarryXlsx={patch,patchReceipts};
 })(window);

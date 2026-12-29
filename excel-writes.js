@@ -87,7 +87,15 @@ function recover({book,rows,month,unit,columns,file,sheet,hash,includePending=fa
   const rawDate=String(r[columns.dateColumn]??"").trim();
   const amount=worksheetAmount(r,columns.amountColumn,unit);
   const cellDate=readDate(rawDate,month);
-  if(amount===total&&cellDate.slice(0,10)===date.slice(0,10)){already.push(label);confirmed.push(key);continue;}
+  const target={file,sheet,hash,key,row:Number(r.row),amountColumn:columns.amountColumn,dateColumn:columns.dateColumn,unit,total,date};
+  if(amount===total&&cellDate.slice(0,10)===date.slice(0,10)){
+   already.push(label);
+   confirmed.push(key);
+   if(includePending&&rawDate===date.slice(0,10)){
+    jobs[[hash,key,total,date,"date-format"].join("|")]={...target,dateOnly:true};
+   }
+   continue;
+  }
   const matchingJobs=Object.values(book.excelWrites||{}).filter(j=>
    j.file===file&&j.sheet===sheet&&j.key===key&&j.row===Number(r.row)&&j.total===total&&j.date===date&&
    j.unit===unit&&j.amountColumn===columns.amountColumn&&j.dateColumn===columns.dateColumn);
@@ -103,8 +111,7 @@ function recover({book,rows,month,unit,columns,file,sheet,hash,includePending=fa
   if(!empty&&!unchanged){
    warnings.push(label+": 기존 수기 입금 또는 혼합 입금 확인 필요");continue;
   }
-  const j={file,sheet,hash,key,row:Number(r.row),amountColumn:columns.amountColumn,dateColumn:columns.dateColumn,unit,total,date,at:new Date().toISOString(),
-   previousAmount:amount,previousDate:cellDate};
+  const j={...target,at:new Date().toISOString(),previousAmount:amount,previousDate:cellDate};
   jobs[[hash,key,total,date,j.at].join("|")]=j;
  }
  return {jobs,warnings,already,pending,confirmed};
