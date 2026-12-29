@@ -70,8 +70,8 @@ function status({book,rows,month,unit,columns,file,sheet,hash}){
 // Recovery for confirmed SMS. A filled cell can be retried only when a prior write
 // request captured the same amount and date before the workbook revision changed.
 function recover({book,rows,month,unit,columns,file,sheet,hash,includePending=false}){
- const jobs={},warnings=[],already=[],pending=[];
- if(!file||!sheet||!/^[a-f0-9]{64}$/.test(hash||"")||![1,1000].includes(unit)||!columns?.amountColumn||!columns?.dateColumn)return {jobs,warnings:["원본 엑셀과 입금 열 확인 필요"],already,pending};
+ const jobs={},warnings=[],already=[],pending=[],confirmed=[];
+ if(!file||!sheet||!/^[a-f0-9]{64}$/.test(hash||"")||![1,1000].includes(unit)||!columns?.amountColumn||!columns?.dateColumn)return {jobs,warnings:["원본 엑셀과 입금 열 확인 필요"],already,pending,confirmed};
  const keys=new Set((book.payments||[]).filter(p=>p.signature&&!p.voided&&book.bills?.[p.key]?.month===month).map(p=>p.key));
  for(const key of keys){
   const bill=book.bills[key];
@@ -87,7 +87,7 @@ function recover({book,rows,month,unit,columns,file,sheet,hash,includePending=fa
   const rawDate=String(r[columns.dateColumn]??"").trim();
   const amount=worksheetAmount(r,columns.amountColumn,unit);
   const cellDate=readDate(rawDate,month);
-  if(amount===total&&cellDate.slice(0,10)===date.slice(0,10)){already.push(label);continue;}
+  if(amount===total&&cellDate.slice(0,10)===date.slice(0,10)){already.push(label);confirmed.push(key);continue;}
   const matchingJobs=Object.values(book.excelWrites||{}).filter(j=>
    j.file===file&&j.sheet===sheet&&j.key===key&&j.row===Number(r.row)&&j.total===total&&j.date===date&&
    j.unit===unit&&j.amountColumn===columns.amountColumn&&j.dateColumn===columns.dateColumn);
@@ -107,7 +107,7 @@ function recover({book,rows,month,unit,columns,file,sheet,hash,includePending=fa
    previousAmount:amount,previousDate:cellDate};
   jobs[[hash,key,total,date,j.at].join("|")]=j;
  }
- return {jobs,warnings,already,pending};
+ return {jobs,warnings,already,pending,confirmed};
 }
 root.AjinExcelWrites={plan,merge,status,recover};
 })(window);
