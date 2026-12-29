@@ -181,7 +181,7 @@ async function patchReceipts(reader,worksheets,hash){
  const workbook="xl/workbook.xml";
  const book=xml(await reader(workbook));
  const date1904=tags(book,"workbookPr").some(pr=>["1","true"].includes(pr.getAttribute("date1904")));
- const changed=new Map([[workbook,book]]),warnings=[];
+ const changed=new Map([[workbook,book]]),warnings=[],writtenKeys=[];
  let written=0;
  for(const [path,jobs] of worksheets){
   if(!/^xl\/worksheets\/[^/]+\.xml$/.test(path))throw Error("원본 시트 경로를 확인할 수 없습니다.");
@@ -219,12 +219,13 @@ async function patchReceipts(reader,worksheets,hash){
     cache.textContent=String((Math.round(Number(billed)*job.unit)-job.total)/job.unit);
    }
    sheetWrites++;
+   writtenKeys.push(job.key);
   }
   if(sheetWrites)changed.set(path,doc);
   written+=sheetWrites;
  }
  for(const node of tags(book,"calcPr"))node.setAttribute("fullCalcOnLoad","1");
- return {bytes:written?await pack(reader,changed,new Set()):null,written,warnings};
+ return {bytes:written?await pack(reader,changed,new Set()):null,written,writtenKeys,warnings};
 }
 root.AjinOriginalCarryXlsx={patch,patchReceipts};
 })(window);
