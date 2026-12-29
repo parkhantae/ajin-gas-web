@@ -24,7 +24,7 @@ let serialized=null,saveAllowed=true;
 const dueContext={
   db:{bills:{},payments:[]},$:id=>dueFields[id]||{value:''},
   ctx:{fillRect(){},strokeRect(){},fillText:text=>printed.push(text)},
-  companyStamp:null,fmt:String,persist:()=>{
+  companyStamp:null,fmt:value=>value===''?'미입력':Number(value).toLocaleString('ko-KR'),persist:()=>{
     if(!saveAllowed)return false;
     serialized=JSON.stringify(dueContext.db);
     return true;
@@ -64,6 +64,27 @@ assert.equal(projectDue(billWithOldDue),'2026-12-09','A failed save keeps the pr
 saveAllowed=true;
 dueFields['due-save'].onclick();
 assert.equal(projectDue(billWithOldDue),'2026-12-11','Saving again replaces the date for that month');
+
+for(const [id,value] of [
+  ['cur','3953.125'],['prev','2925'],['usage','1028.125'],
+  ['fee','201000'],['arrears','12000'],['total','213000']
+]){
+  dueFields[id]={value};
+}
+printed.length=0;
+dueContext.draw();
+assert.ok(printed.includes('당 월 검 침 : 3953.125'),'The current reading keeps its decimal places without grouping');
+assert.ok(printed.includes('전 월 검 침 : 2925'),'The previous reading has no thousands separators');
+assert.ok(printed.includes('사 용 량 : 1028.125'),'Usage has no thousands separators');
+assert.ok(printed.includes('이번달 요금 : 201,000 원'),'The monthly charge retains thousands separators');
+assert.ok(printed.includes('미 납 요 금 : 12,000 원'),'Arrears retain thousands separators');
+assert.ok(printed.includes('₩ 213,000 원'),'The total retains thousands separators');
+dueFields.cur.value='0';
+dueFields.prev.value='';
+printed.length=0;
+dueContext.draw();
+assert.ok(printed.includes('당 월 검 침 : 0'),'Zero is a valid reading');
+assert.ok(printed.includes('전 월 검 침 : 미입력'),'A blank reading retains its placeholder');
 
 const start=html.indexOf('function list(preserved=null){');
 const end=html.indexOf('function pick(){',start);
