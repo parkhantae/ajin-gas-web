@@ -7,7 +7,7 @@
   const codec=root.AjinExcelCloud;
   if(!codec)throw Error('클라우드 엑셀 확인 모듈을 불러오지 못했습니다.');
   const base='ajin-xlsx-link-v1';
-  let busy=false;
+  let busy=false,checkingCopy=false;
   const userKey=()=>base+'|'+identity();
   const readSetting=key=>{try{return localStorage.getItem(userKey()+'|'+key)}catch(_){return null}};
   const writeSetting=(key,value)=>{localStorage.setItem(userKey()+'|'+key,String(value))};
@@ -16,7 +16,7 @@
   const ready=()=>isLoggedIn()&&Boolean(identity());
   const briefPath='/rest/v1/ajin_excel_files?select=file_name,sheet_name,sha256,updated_at&limit=1';
   const filePath='/rest/v1/ajin_excel_files?select=file_name,sheet_name,sha256,updated_at,data_base64&limit=1';
-  const first=async(path)=>{const rows=await request(path);if(!Array.isArray(rows))throw Error('엑셀 서버 응답이 올바르지 않습니다.');return rows[0]||null};
+  const first=async(path)=>{const rows=await request(path,{cache:'no-store'});if(!Array.isArray(rows))throw Error('엑셀 서버 응답이 올바르지 않습니다.');return rows[0]||null};
   async function localDigest(){
    const local=await readLocal();
    if(!local)return {local:null,hash:null};
@@ -35,12 +35,30 @@
    if(!result)throw Error('클라우드 엑셀은 있으나 검침 시트를 열지 못했습니다. 로컬 파일은 보존했습니다.');
    writeSetting('hash',digest);
    writeSetting('enabled','1');
-   status('클라우드 엑셀 연동됨 · '+record.file_name+' · '+(record.sheet_name||'자동 시트')+'\n마지막 동기화 확인: '+checkedTime()+'\n서버 파일 최종 변경: '+serverTime(record));
+   showCopy(record,'앱 서버 사본 불러오기 완료');
    return true;
   }
   const formatTime=d=>d.toLocaleString('ko-KR',{timeZone:'Asia/Seoul'});
-  const serverTime=r=>r.updated_at?formatTime(new Date(r.updated_at)):'시각 미상';
-  const checkedTime=()=>formatTime(new Date());
+  function showCopy(record,message='앱 서버 사본'){
+   const updatedAt=new Date(record.updated_at);
+   const updated=record.updated_at&&!Number.isNaN(updatedAt.getTime())?formatTime(updatedAt):'확인할 수 없음';
+   status(message+' · '+record.file_name+(record.sheet_name?' · '+record.sheet_name:'')+
+    '\n앱 서버 사본 최종 갱신: '+updated+'\n앱 서버 확인 시각: '+formatTime(new Date()));
+  }
+  async function checkCopy(){
+   if(!ready()||busy||checkingCopy)return false;
+   const owner=identity();
+   const sameAccount=()=>!busy&&ready()&&identity()===owner;
+   checkingCopy=true;
+   try{
+    const record=await first(briefPath);
+    if(!sameAccount())return false;
+    if(!record){status('앱 서버에 보관된 엑셀 사본이 없습니다.');return false;}
+    showCopy(record);
+    return true;
+   }catch(e){if(sameAccount())status('앱 서버 사본 확인 실패 · '+String(e.message||e));return false;}
+   finally{checkingCopy=false;}
+  }
   async function refresh(force=false){
    if(!ready()||busy)return false;
    busy=true;
@@ -52,7 +70,7 @@
       if(local&&local.name!==remote.file_name&&!force){status('다른 원본 파일명 · '+remote.file_name+' · 확인 후 [클라우드 엑셀 가져오기]를 누르세요.');return false;}
       if(hash!==remote.sha256){status('앱이 전송한 최신 엑셀을 불러오는 중…');return await fetchRemote(true,remote.file_name);}
       writeSetting('hash',hash);writeSetting('enabled','1');
-      status('앱 원본과 동기화 완료 · '+remote.file_name+'\n마지막 동기화 확인: '+checkedTime()+'\n서버 파일 최종 변경: '+serverTime(remote)+'\n변경 없음 · 최신 서버 파일과 일치');return true;
+      showCopy(remote,'앱 서버 사본과 현재 엑셀 일치');return true;
     }
     const action=codec.decision(hash,remote.sha256,known());
     if(action==='current'){
@@ -62,7 +80,7 @@
       }
       writeSetting('hash',hash);
       writeSetting('enabled','1');
-      status('클라우드 엑셀 연동 정상 · '+remote.file_name+' · 다른 기기에서도 자동으로 불러옵니다.');
+      showCopy(remote,'앱 서버 사본과 현재 엑셀 일치');
       return true;
     }
     if(action==='download'){
@@ -91,7 +109,7 @@
     const serverMatches=remote&&remote.sha256===hash&&remote.sheet_name===(local.sheetName||'');
     if(serverMatches){
       writeSetting('enabled','1');writeSetting('hash',hash);
-      status('선택한 엑셀이 클라우드와 동일합니다. 자동 연동 켜짐 · '+local.name);
+      showCopy(remote,'앱 서버 사본과 현재 엑셀 일치 · 자동 연동 켜짐');
       return true;
     }
     if(remote&&remote.sha256!==hash){
@@ -118,7 +136,7 @@
       if(!Array.isArray(result)||result.length!==1)throw Error('클라우드 파일 저장 확인에 실패했습니다.');
     }
     writeSetting('enabled','1');writeSetting('hash',hash);
-    status('선택한 엑셀 자동 연동 완료 · '+local.name+' · 다음부터 휴대폰·컴퓨터에서 불러옵니다.');
+    showCopy(result[0],'앱 서버 사본 저장 완료 · 자동 연동 켜짐');
     return true;
    }catch(e){status('엑셀 업로드 실패 · 기존 파일은 유지됩니다: '+String(e.message||e));return false}
    finally{busy=false}
@@ -139,7 +157,7 @@
    return false;
   }
   function logout(){status('엑셀 클라우드 연결 대기 · 로그인하면 공유된 파일을 확인합니다.')}
-  return {refresh,fetchRemote,upload,enable,onLocalChange,logout,enabled};
+  return {refresh,checkCopy,fetchRemote,upload,enable,onLocalChange,logout,enabled};
  }
  root.AjinExcelLink={attach};
 })(window);
