@@ -165,16 +165,98 @@ async function patch(reader,sourceName,plan,unit){
  for(const node of tags(book,"calcPr"))node.setAttribute("fullCalcOnLoad","1");
  return pack(reader,new Map([[workbook,book],[rels,relationships],[types,content],[path,doc]]),removed);
 }
-function putReceiptValue(row,letter,value,text=false){
+async function receiptDateStyle(reader,book,changed){
+ const relsPath="xl/_rels/workbook.xml.rels",typesPath="[Content_Types].xml";
+ const rels=xml(await reader(relsPath));
+ const relations=tags(rels,"Relationship");
+ const relation=relations.find(r=>r.getAttribute("Type")?.endsWith("/styles"));
+ const target=relation?.getAttribute("Target");
+ let path,styles;
+ if(relation){
+  if(!target||relation.getAttribute("TargetMode")==="External")throw Error("원본 엑셀의 입금일 서식을 확인할 수 없습니다.");
+  path=target.startsWith("/")?target.slice(1):"xl/"+target;
+  styles=xml(await reader(path));
+ }else{
+  path="xl/styles.xml";
+  const used=new Set(reader.zipParts().map(entry=>entry.name));
+  if(used.has(path))throw Error("원본 엑셀의 스타일 연결을 확인할 수 없습니다.");
+  const types=xml(await reader(typesPath));
+  const rel=newElement(rels.documentElement,"Relationship");
+  const ids=new Set(relations.map(r=>r.getAttribute("Id")));
+  let id=1;
+  while(ids.has("rId"+id))id++;
+  rel.setAttribute("Id","rId"+id);
+  rel.setAttribute("Type",office+"/styles");
+  rel.setAttribute("Target","styles.xml");
+  rels.documentElement.append(rel);
+  const override=newElement(types.documentElement,"Override");
+  override.setAttribute("PartName","/"+path);
+  override.setAttribute("ContentType","application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml");
+  types.documentElement.append(override);
+  const baseXf='<xf numFmtId="0" fontId="0" fillId="0" borderId="0"';
+  styles=xml('<styleSheet xmlns="'+book.documentElement.namespaceURI+'">'+
+   '<fonts count="1"><font/></fonts>'+
+   '<fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>'+
+   '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>'+
+   '<cellStyleXfs count="1">'+baseXf+'/></cellStyleXfs>'+
+   '<cellXfs count="1">'+baseXf+' xfId="0"/></cellXfs>'+
+   '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>');
+  changed.set(relsPath,rels);
+  changed.set(typesPath,types);
+ }
+ const root=styles.documentElement;
+ const cellXfs=child(root,"cellXfs");
+ const xfs=Array.from(cellXfs?.children||[]).filter(el=>el.localName==="xf");
+ if(!xfs.length)throw Error("원본 엑셀의 셀 서식을 확인할 수 없습니다.");
+ let numFmts=child(root,"numFmts");
+ const formats=Array.from(numFmts?.children||[]).filter(el=>el.localName==="numFmt");
+ const monthDay='m"/"d';
+ const compatible=new Set([monthDay,"m/d"]);
+ const formatIds=new Set(formats.filter(f=>compatible.has(f.getAttribute("formatCode"))).map(f=>f.getAttribute("numFmtId")));
+ let formatId=formatIds.values().next().value;
+ if(!formatId){
+  if(!numFmts){
+   numFmts=newElement(root,"numFmts");
+   root.insertBefore(numFmts,root.firstElementChild);
+  }
+  formatId=String(1+Math.max(163,...formats.map(f=>Number(f.getAttribute("numFmtId"))||0)));
+  const format=newElement(numFmts,"numFmt");
+  format.setAttribute("numFmtId",formatId);
+  format.setAttribute("formatCode",monthDay);
+  numFmts.append(format);
+  numFmts.setAttribute("count",String(formats.length+1));
+  formatIds.add(formatId);
+  changed.set(path,styles);
+ }
+ return cell=>{
+  const styleIndex=Number(cell.getAttribute("s")||"0");
+  const current=xfs[styleIndex];
+  if(!current)throw Error("원본 "+cell.getAttribute("r")+"의 입금일 서식을 확인할 수 없습니다.");
+  if(formatIds.has(current.getAttribute("numFmtId"))&&current.getAttribute("applyNumberFormat")!=="0")return;
+  // Clone only the target cell style so other cells retain their fill, borders and number format.
+  const dateXf=current.cloneNode(true);
+  dateXf.setAttribute("numFmtId",formatId);
+  dateXf.setAttribute("applyNumberFormat","1");
+  let index=xfs.findIndex(xf=>xf.isEqualNode(dateXf));
+  if(index===-1){
+   index=xfs.length;
+   xfs.push(dateXf);
+   cellXfs.append(dateXf);
+   cellXfs.setAttribute("count",String(xfs.length));
+   changed.set(path,styles);
+  }
+  cell.setAttribute("s",String(index));
+ };
+}
+function putReceiptValue(row,letter,value){
  const target=findOrAdd(row,letter);
  if(child(target,"f"))throw Error(letter+row.getAttribute("r")+"의 수식은 수정할 수 없습니다.");
  for(const node of Array.from(target.children))if(node.localName==="v"||node.localName==="is")node.remove();
  target.removeAttribute("t");
- if(text)target.setAttribute("t","inlineStr");
- const node=newElement(target,text?"is":"v");
- if(text){const content=newElement(target,"t");content.textContent=value;node.append(content);}
- else node.textContent=value;
- target.append(node);
+ const node=newElement(target,"v");
+ node.textContent=value;
+ target.insertBefore(node,target.firstElementChild);
+ return target;
 }
 async function patchReceipts(reader,worksheets,hash){
  if(reader.recovered||!worksheets.size)throw Error("원본 XLSX 또는 입금 요청을 확인하세요.");
@@ -182,7 +264,7 @@ async function patchReceipts(reader,worksheets,hash){
  const book=xml(await reader(workbook));
  const date1904=tags(book,"workbookPr").some(pr=>["1","true"].includes(pr.getAttribute("date1904")));
  const changed=new Map([[workbook,book]]),warnings=[],writtenKeys=[];
- let written=0;
+ let written=0,applyDateStyle;
  for(const [path,jobs] of worksheets){
   if(!/^xl\/worksheets\/[^/]+\.xml$/.test(path))throw Error("원본 시트 경로를 확인할 수 없습니다.");
   const doc=xml(await reader(path));
@@ -204,14 +286,13 @@ async function patchReceipts(reader,worksheets,hash){
    const billed=child(cells.I,"v")?.textContent;
    const paid=job.total/job.unit;
    if(!billed||!Number.isFinite(Number(billed))||paid>Number(billed))throw Error("원본 "+n+"행의 청구금액이 다릅니다.");
+   const date=new Date(day+"T00:00:00Z");
+   const serial=date.getTime()/86400000+(date1904?24107:25569);
+   if(!Number.isInteger(serial)||serial<0||date.toISOString().slice(0,10)!==day)
+    throw Error("원본 입금일을 확인할 수 없습니다.");
+   applyDateStyle??=await receiptDateStyle(reader,book,changed);
    putReceiptValue(row,job.amountColumn,String(paid));
-   const dateCell=cells[job.dateColumn];
-   const numericDate=dateCell?.hasAttribute("s")&&[null,"n"].includes(dateCell.getAttribute("t"))&&child(dateCell,"v");
-   if(numericDate){
-    const serial=Date.parse(day+"T00:00:00Z")/86400000+(date1904?24107:25569);
-    if(!Number.isInteger(serial))throw Error("원본 입금일을 확인할 수 없습니다.");
-    putReceiptValue(row,job.dateColumn,String(serial));
-   }else putReceiptValue(row,job.dateColumn,day,true);
+   applyDateStyle(putReceiptValue(row,job.dateColumn,String(serial)));
    const balance=cells.L;
    if(job.amountColumn==="J"&&child(balance,"f")?.textContent.replace(/\s/g,"")==="I"+n+"-J"+n){
     let cache=child(balance,"v");
